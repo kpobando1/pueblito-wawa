@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#5DB8F5">
+  <title>Pueblito Wawa</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/animaciones.css">
+</head>
+<body>
+  <!-- Degradados y filtros compartidos de los íconos y tarjetas SVG (no usar display:none) -->
+  <svg id="pw-defs" width="0" height="0" aria-hidden="true" focusable="false"></svg>
+
+  <div id="app">
+    <!-- El mundo 3D (inicio y actividades) -->
+    <div id="mundo3d"></div>
+    <!-- Fundido entre escenas -->
+    <div id="velo" aria-hidden="true"></div>
+
+    <!-- Pausa activa, baile y fiesta (capa encima del 3D) -->
+    <section id="escena-movimiento" class="escena-mov"></section>
+    <!-- Pantalla de entrada (encima del inicio 3D) -->
+    <section id="capa-entrada" class="visible"></section>
+    <!-- Botones HTML grandes que se ponen sobre el 3D -->
+    <div id="capa-ui"></div>
+
+    <!-- Barra superior: Casa · Oreja · Sonido -->
+    <header id="barra">
+      <button class="btn-3d btn-barra" id="btn-casa" aria-label="Volver al inicio"></button>
+      <div class="barra-centro">
+        <button class="btn-3d btn-barra" id="btn-oreja" aria-label="Repetir instrucción"></button>
+        <div id="huellitas" aria-hidden="true"></div>
+      </div>
+      <button class="btn-3d btn-barra" id="btn-sonido" aria-label="Sonido"></button>
+    </header>
+
+    <button class="btn-3d btn-descansar" id="btn-descansar" aria-label="Bailar y descansar"></button>
+    <div id="cartel-noche" aria-label="Volvemos mañana"><span class="luna-ic"></span></div>
+
+    <div id="capa-modal"></div>
+    <canvas id="particulas" aria-hidden="true"></canvas>
+    <div id="grano" aria-hidden="true"></div>
+    <div id="tarde" aria-hidden="true"></div>
+
+    <button id="btn-adulto" aria-label="Rincón del adulto: mantener presionado 3 segundos"></button>
+    <div id="panel-adulto"></div>
+  </div>
+
+  <noscript>Pueblito Wawa necesita JavaScript.</noscript>
+
+  <!-- Scripts clásicos (funciona con file://). El orden importa. -->
+  <!-- 1) Three.js -->
+  <script src="libs/three.min.js"></script>
+  <script src="libs/OrbitControls.js"></script>
+  <!-- 2) Base: estado, días, sonido, voz, partículas -->
+  <script src="js/progreso.js"></script>
+  <script src="js/dia.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/voz.js"></script>
+  <script src="js/particulas.js"></script>
+  <!-- 3) Arte 2D: íconos, tarjetas de reto, pausa activa y fiesta -->
+  <script src="js/arte/escenario.js"></script>
+  <script src="js/arte/casas.js"></script>
+  <script src="js/arte/personajes.js"></script>
+  <script src="js/arte/visitantes.js"></script>
+  <script src="js/arte/iconos.js"></script>
+  <script src="js/arte/retos.js"></script>
+  <script src="js/arte/pasos.js"></script>
+  <!-- 4) Puente voz ↔ 3D y utilidades -->
+  <script src="js/comun.js"></script>
+  <!-- 5) Mundo 3D -->
+  <script src="js/3d/motor.js"></script>
+  <script src="js/3d/mundo.js"></script>
+  <script src="js/3d/personajes3d.js"></script>
+  <script src="js/3d/animales3d.js"></script>
+  <script src="js/3d/objetos3d.js"></script>
+  <script src="js/3d/actividad3d.js"></script>
+  <script src="js/3d/inicio3d.js"></script>
+  <!-- 6) Actividades 3D -->
+  <script src="js/actividades/tiendita.js"></script>
+  <script src="js/actividades/cruce.js"></script>
+  <script src="js/actividades/huerto.js"></script>
+  <script src="js/actividades/plaza.js"></script>
+  <script src="js/actividades/casita.js"></script>
+  <!-- 7) Movimiento, fiesta, adulto y arranque -->
+  <script src="js/movimiento.js"></script>
+  <script src="js/fiesta.js"></script>
+  <script src="js/adulto.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
