@@ -124,33 +124,150 @@
   };
 
   /* ---------------- Huerto: residuos ---------------- */
+  /** Hoja con forma de hoja de verdad (silueta, nervio y tallo). */
+  function formaHoja(color, largo, nervio) {
+    var s = new T.Shape(), L = largo, A = largo * 0.42;
+    s.moveTo(0, 0); s.bezierCurveTo(A, L * 0.2, A * 0.9, L * 0.75, 0, L); s.bezierCurveTo(-A * 0.9, L * 0.75, -A, L * 0.2, 0, 0);
+    var g = grupo();
+    var m = W.malla(new T.ExtrudeGeometry(s, { depth: 0.012, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.008, bevelSegments: 2 }), W.mat(color, { r: 0.6 }));
+    g.add(m);
+    var n = W.malla(G.cil(6), W.mat(nervio || '#8A5A2B'), [0.006, L * 0.95, 0.006], [0, L * 0.47, 0.022]); g.add(n);
+    for (var i = 1; i <= 3; i++) {
+      [-1, 1].forEach(function (sg) { var r = W.malla(G.cil(5), W.mat(nervio || '#8A5A2B'), [0.004, L * 0.22, 0.004], [sg * L * 0.07, L * (0.2 + i * 0.18), 0.022]); r.rotation.z = -sg * 0.9; g.add(r); });
+    }
+    var tallo = W.malla(G.cil(6), W.mat(nervio || '#8A5A2B'), [0.008, L * 0.18, 0.008], [0, -L * 0.08, 0.01]); g.add(tallo);
+    return g;
+  }
+  O.formaHoja = formaHoja;
+
+  /* Residuos grandes y reconocibles: cada uno se ve como lo que es. */
   O.residuo = function (tipo) {
     var g = grupo();
     switch (tipo) {
-      case 'cascara': for (var i = 0; i < 3; i++) { var c = W.cono('#FFD23F', 0.05, 0.2, [0, 0, 0]); c.rotation.z = (i - 1) * 1.1 + Math.PI; c.position.set(Math.sin((i - 1) * 1.1) * 0.08, -Math.cos((i - 1) * 1.1) * 0.08 + 0.05, 0); g.add(c); } break;
-      case 'hoja': var h = e('#E9B44C', [0.18, 0.02, 0.1], [0, 0, 0], { r: 0.7 }); h.rotation.y = 0.5; g.add(h, W.cil('#A8703F', 0.008, 0.25, [0, 0.01, 0])); g.children[1].rotation.z = Math.PI / 2; break;
-      case 'manzana': g.add(e('#E8344E', 0.12, [0, 0, 0], { r: 0.3 }), e('#FFF3E0', [0.05, 0.1, 0.09], [0.09, 0, 0.02])); break;
-      case 'huevo': [-1, 1].forEach(function (s) { var m = W.malla(new T.SphereGeometry(0.1, 16, 10, 0, Math.PI), W.mat('#FFF8EC', { r: 0.5 }), [1, 1.3, 1], [s * 0.08, 0, 0]); m.material.side = T.DoubleSide; m.rotation.y = s * Math.PI / 2; g.add(m); }); break;
-      case 'zanahoria': var z = W.cono('#FF8A3C', 0.06, 0.28, [0, 0, 0]); z.rotation.z = Math.PI / 2 + 0.3; g.add(z); for (var j = 0; j < 3; j++) g.add(W.cono('#3BB273', 0.015, 0.1, [-0.15, 0.04 + j * 0.02, (j - 1) * 0.02])); break;
-      case 'naranja': var n = W.malla(new T.SphereGeometry(0.12, 16, 10, 0, Math.PI), W.mat('#FF9A1F', { r: 0.6 })); n.material.side = T.DoubleSide; n.rotation.x = -Math.PI / 2; g.add(n); break;
-      case 'botella': g.add(W.malla(G.capsula(), new T.MeshPhysicalMaterial({ color: '#8FDDFF', roughness: 0.1, transparent: true, opacity: 0.8 }), [0.11, 0.13, 0.11]), W.cil('#2C7FB8', 0.035, 0.05, [0, 0.2, 0])); g.rotation.z = Math.PI / 2.4; break;
-      case 'papel': g.add(e('#FFFFFF', [0.12, 0.1, 0.11], [0, 0, 0], { r: 1, d: 6 })); break;
-      case 'lata': g.add(W.cil('#E8344E', 0.07, 0.18, [0, 0, 0], { r: 0.3, m: 0.5 }), W.cil('#C9CEDA', 0.072, 0.02, [0, 0.09, 0], { m: 0.7, r: 0.3 }), W.cil('#FFFFFF', 0.071, 0.05, [0, 0, 0])); g.rotation.z = Math.PI / 2; break;
-      case 'carton': g.add(W.cajaRedonda(0.22, 0.16, 0.18, 0.02, '#D6A15E')); g.add(W.cajaRedonda(0.23, 0.02, 0.05, 0.005, '#C08A48')); g.children[1].position.y = 0.08; break;
+      case 'cascara': { // cáscara de plátano abierta, con puntas cafés
+        g.add(W.cil('#C9B045', 0.035, 0.12, [0, 0.2, 0]), e('#6B4A2A', [0.04, 0.025, 0.04], [0, 0.27, 0]));
+        g.add(e('#FFF6D6', [0.06, 0.07, 0.06], [0, 0.08, 0], { r: 0.6 }));
+        for (var i = 0; i < 4; i++) {
+          var a = i / 4 * Math.PI * 2 + 0.4, p = grupo(); p.rotation.y = a; g.add(p);
+          var hoja = e('#FFD23F', [0.07, 0.2, 0.03], [0, -0.02, 0.1], { r: 0.45 }); hoja.rotation.x = 1.05; p.add(hoja);
+          var interior = e('#FFF3C4', [0.05, 0.16, 0.02], [0, -0.0, 0.085], { r: 0.6 }); interior.rotation.x = 1.05; p.add(interior);
+          p.add(e('#7A5230', [0.04, 0.04, 0.03], [0, -0.1, 0.27]));
+          p.add(e('#8A6A2A', 0.012, [0.02, 0.0, 0.15]), e('#8A6A2A', 0.01, [-0.02, -0.04, 0.2]));
+        }
+        g.scale.setScalar(1.15);
+        break;
+      }
+      case 'hoja': { // hoja seca naranja-café, un poco doblada
+        var h = formaHoja('#D9822B', 0.34, '#7A4A1E'); h.rotation.set(-1.15, 0.3, 0.5); h.position.set(0, 0.02, 0.12); g.add(h);
+        g.add(e('#A85A1E', 0.02, [0.06, 0.06, 0.05]), e('#A85A1E', 0.015, [-0.03, 0.04, 0]));
+        break;
+      }
+      case 'manzana': { // manzana roja con una mordida y semillitas
+        var mz = W.malla(new T.SphereGeometry(0.15, 28, 18, 0.9, Math.PI * 2 - 1.8), W.mat('#E8344E', { r: 0.3 }), [1, 0.95, 1], [0, 0, 0]); g.add(mz);
+        var pulpa = W.malla(new T.SphereGeometry(0.135, 20, 14, 0.9 + Math.PI * 2 - 1.8, 1.8), W.mat('#FFF1CF', { r: 0.7 }), [1, 0.95, 1]); g.add(pulpa);
+        g.add(e('#4A2C1E', [0.014, 0.022, 0.01], [0.075, 0.02, 0.0]), e('#4A2C1E', [0.014, 0.022, 0.01], [0.072, -0.03, 0.02]));
+        g.add(W.cil('#6B4A3A', 0.012, 0.09, [0, 0.17, 0]));
+        var hj = e('#4CC24A', [0.06, 0.015, 0.03], [0.05, 0.19, 0]); hj.rotation.z = 0.5; g.add(hj);
+        g.add(e('#FFFFFF', [0.04, 0.025, 0.01], [-0.06, 0.08, 0.12], { e: '#FFFFFF', ei: 0.4 }));
+        g.rotation.y = -0.6;
+        break;
+      }
+      case 'huevo': { // cáscara de huevo rota en dos, con borde en zigzag
+        var perfil = [];
+        for (var k = 0; k <= 10; k++) { var u = k / 10 * Math.PI * 0.55; perfil.push(new T.Vector2(Math.sin(u) * 0.11 + 0.001, -Math.cos(u) * 0.14)); }
+        [-1, 1].forEach(function (s) {
+          var mitad = grupo();
+          var c = W.malla(new T.LatheGeometry(perfil, 24), W.mat('#FFF4E0', { r: 0.55 })); c.material.side = T.DoubleSide; mitad.add(c);
+          for (var z2 = 0; z2 < 10; z2++) { var an = z2 / 10 * Math.PI * 2, d = W.cono('#FFF4E0', 0.022, 0.05, [Math.cos(an) * 0.11, 0.0, Math.sin(an) * 0.11], { d: 4 }); mitad.add(d); }
+          mitad.add(W.malla(new T.CircleGeometry(0.1, 20), W.mat('#FFFDF7', { r: 0.8 }), null, [0, -0.005, 0]));
+          mitad.children[mitad.children.length - 1].rotation.x = -Math.PI / 2;
+          mitad.position.set(s * 0.13, 0.1, 0); mitad.rotation.z = s * 0.35;
+          g.add(mitad);
+        });
+        g.add(e('#FFD23F', [0.05, 0.02, 0.05], [0.13, 0.08, 0]));
+        break;
+      }
+      case 'zanahoria': {
+        var z = W.cono('#FF7A1F', 0.07, 0.34, [0, 0, 0], { r: 0.5 }); z.rotation.z = Math.PI / 2 + 0.3; g.add(z);
+        for (var j = 0; j < 3; j++) { var hz = W.cono('#3BB273', 0.02, 0.14, [-0.2, 0.06 + j * 0.02, (j - 1) * 0.03]); hz.rotation.z = Math.PI / 2 + 0.3 + (j - 1) * 0.3; g.add(hz); }
+        for (var r2 = 0; r2 < 3; r2++) { var raya = W.malla(new T.TorusGeometry(0.045 - r2 * 0.012, 0.005, 6, 16), W.mat('#D9601A'), null, [-0.05 + r2 * 0.06, 0.02 - r2 * 0.02, 0]); raya.rotation.y = Math.PI / 2; raya.rotation.x = 0.3; g.add(raya); }
+        break;
+      }
+      case 'naranja': {
+        var n = W.malla(new T.SphereGeometry(0.14, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), W.mat('#FF9A1F', { r: 0.7 })); n.material.side = T.DoubleSide; n.rotation.x = Math.PI; n.position.y = 0.14; g.add(n);
+        g.add(W.malla(new T.CircleGeometry(0.13, 20), W.mat('#FFE3B0'), null, [0, 0.141, 0])); g.children[1].rotation.x = -Math.PI / 2;
+        break;
+      }
+      case 'botella': { // botella de plástico con tapa, etiqueta y cuello
+        var vidrio = new T.MeshPhysicalMaterial({ color: '#7FD3FF', roughness: 0.08, transparent: true, opacity: 0.72, clearcoat: 1 });
+        var cpo = W.malla(G.cil(24), vidrio, [0.09, 0.3, 0.09], [0, 0, 0]); g.add(cpo);
+        g.add(W.malla(G.esfera(20), vidrio, [0.09, 0.07, 0.09], [0, 0.15, 0]));
+        g.add(W.malla(G.cil(16), vidrio, [0.035, 0.08, 0.035], [0, 0.23, 0]));
+        g.add(W.cil('#1E6FD8', 0.042, 0.05, [0, 0.28, 0], { r: 0.4 }));
+        g.add(W.cil('#FFFFFF', 0.092, 0.1, [0, -0.02, 0], { r: 0.5 }), W.cil('#3BB273', 0.093, 0.035, [0, -0.02, 0], { r: 0.5 }));
+        g.add(W.malla(G.esfera(16), vidrio, [0.09, 0.03, 0.09], [0, -0.15, 0]));
+        g.rotation.z = Math.PI / 2.3; g.position.y = 0.05;
+        break;
+      }
+      case 'papel': { // bola de papel arrugado (con rayitas de cuaderno)
+        var geo = new T.IcosahedronGeometry(0.14, 1), pos = geo.attributes.position, v = new T.Vector3();
+        for (var q = 0; q < pos.count; q++) { v.fromBufferAttribute(pos, q); var f = 0.82 + ((Math.sin(q * 12.9898) * 43758.5453) % 1 + 1) % 1 * 0.3; pos.setXYZ(q, v.x * f, v.y * f, v.z * f); }
+        geo.computeVertexNormals();
+        g.add(W.malla(geo, W.mat('#FFFFFF', { r: 0.95 })));
+        for (var l = 0; l < 3; l++) { var lin = W.malla(new T.TorusGeometry(0.135, 0.004, 4, 24, 1.6), W.mat('#7FB2E8'), null, [0, -0.04 + l * 0.045, 0]); lin.rotation.set(Math.PI / 2 + 0.2, 0, l); g.add(lin); }
+        g.position.y = 0.05;
+        break;
+      }
+      case 'lata': { // lata de bebida con anillo y franja
+        g.add(W.cil('#E8344E', 0.075, 0.22, [0, 0, 0], { r: 0.3, m: 0.4 }));
+        g.add(W.cil('#C9CEDA', 0.065, 0.025, [0, 0.12, 0], { m: 0.8, r: 0.25 }), W.cil('#C9CEDA', 0.065, 0.02, [0, -0.115, 0], { m: 0.8, r: 0.25 }));
+        g.add(W.cil('#FFFFFF', 0.076, 0.06, [0, 0.01, 0], { r: 0.4 }));
+        var anillo = W.malla(new T.TorusGeometry(0.022, 0.007, 6, 12), W.mat('#B8BECC', { m: 0.8, r: 0.25 }), null, [0.02, 0.135, 0]); anillo.rotation.x = Math.PI / 2; g.add(anillo);
+        g.rotation.z = Math.PI / 2; g.rotation.y = 0.4; g.position.y = 0.03;
+        break;
+      }
+      case 'carton': { // caja de cartón con solapas abiertas y cinta
+        g.add(W.cajaRedonda(0.26, 0.2, 0.22, 0.015, '#C98F4E'));
+        [-1, 1].forEach(function (s) {
+          var sol1 = W.cajaRedonda(0.26, 0.012, 0.1, 0.004, '#B87A3C'); sol1.position.set(0, 0.11, s * 0.15); sol1.rotation.x = s * 0.7; g.add(sol1);
+        });
+        var cinta = W.cajaRedonda(0.05, 0.205, 0.225, 0.004, '#E9C98A'); g.add(cinta);
+        g.add(W.malla(new T.PlaneGeometry(0.08, 0.05), W.mat('#3D2C4E'), null, [0.07, 0.03, 0.112]));
+        break;
+      }
     }
     return g;
   };
-  /** Tacho de basura con símbolo (hoja u botella). */
+
+  /** Símbolo de reciclaje: tres flechas en triángulo. */
+  function simboloReciclaje(color) {
+    var g = grupo(), mat = W.mat(color, { r: 0.4 });
+    for (var i = 0; i < 3; i++) {
+      var a = i / 3 * Math.PI * 2, p = grupo(); p.rotation.z = a; g.add(p);
+      var arco = W.malla(new T.TorusGeometry(0.13, 0.026, 8, 16, 1.5), mat); arco.rotation.z = 0.35; p.add(arco);
+      var punta = W.malla(G.cono(3), mat, [0.06, 0.08, 0.02], [Math.cos(1.85) * 0.13, Math.sin(1.85) * 0.13, 0]); punta.rotation.z = 1.85 + Math.PI * 0.05 + Math.PI; p.add(punta);
+    }
+    return g;
+  }
+  O.simboloReciclaje = simboloReciclaje;
+
+  /** Tacho: verde con hojita (orgánico) o azul con reciclaje (reciclable). */
   O.tacho = function (color, simbolo) {
     var g = grupo();
-    var cuerpo = W.malla(new T.CylinderGeometry(0.42, 0.34, 0.8, 28), W.matPropio(color, { r: 0.45 }), null, [0, 0.4, 0]);
-    var tapa = W.malla(new T.CylinderGeometry(0.46, 0.46, 0.08, 28), W.matPropio(color, { r: 0.45 }), null, [0, 0.84, -0.12]);
-    tapa.rotation.x = -0.5;
-    var boca = W.cil('#2F2A40', 0.38, 0.02, [0, 0.8, 0]);
-    g.add(cuerpo, tapa, boca);
-    var sim = simbolo === 'hoja' ? e('#B5F5CF', [0.16, 0.03, 0.09], [0, 0.45, 0.4], { e: '#B5F5CF', ei: 0.3 }) : W.malla(G.capsula(), W.mat('#9BE3FF', { e: '#9BE3FF', ei: 0.3 }), [0.1, 0.12, 0.04], [0, 0.45, 0.4]);
-    if (simbolo === 'hoja') sim.rotation.z = 0.6;
-    g.add(sim);
+    var cuerpo = W.malla(new T.CylinderGeometry(0.46, 0.36, 0.9, 32), W.matPropio(color, { r: 0.4 }), null, [0, 0.45, 0]);
+    var aro = W.malla(new T.TorusGeometry(0.47, 0.04, 10, 32), W.matPropio(color, { r: 0.4 }), null, [0, 0.9, 0]); aro.rotation.x = Math.PI / 2;
+    var tapa = W.malla(new T.CylinderGeometry(0.5, 0.5, 0.07, 32), W.matPropio(color, { r: 0.4 }), null, [0, 0.98, -0.32]);
+    tapa.rotation.x = -1.0;
+    var boca = W.cil('#2F2A40', 0.43, 0.02, [0, 0.9, 0]);
+    g.add(cuerpo, aro, tapa, boca);
+    for (var i = 0; i < 2; i++) { var franja = W.malla(new T.TorusGeometry(0.43 - i * 0.04, 0.012, 6, 32), W.mat('#FFFFFF', { r: 0.5 }), null, [0, 0.72 - i * 0.5, 0]); franja.rotation.x = Math.PI / 2; g.add(franja); }
+    // Placa blanca redonda al frente con el ícono
+    var placa = W.malla(new T.CylinderGeometry(0.24, 0.24, 0.04, 32), W.mat('#FFFFFF', { r: 0.4 }), null, [0, 0.47, 0.42]); placa.rotation.x = Math.PI / 2 - 0.11; g.add(placa);
+    var ic;
+    if (simbolo === 'hoja') { ic = formaHoja('#2FB36B', 0.3, '#1D7A45'); ic.position.set(0, 0.34, 0.45); ic.rotation.z = -0.5; ic.rotation.x = -0.11; ic.scale.setScalar(1.05); }
+    else { ic = simboloReciclaje('#1E6FD8'); ic.position.set(0, 0.47, 0.45); ic.rotation.x = -0.11; ic.scale.setScalar(1.2); }
+    g.add(ic);
+    g.userData.sinBrilloIcono = true;
     return g;
   };
 

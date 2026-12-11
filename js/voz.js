@@ -130,7 +130,18 @@
     var L = PW.VOCES_AUDIO;
     if (!L) return null;
     var n = normalizar(it.texto);
-    return L[it.quien + '|' + n] || L['quindi|' + n] || null;
+    var src = L[it.quien + '|' + n] || L['quindi|' + n];
+    if (src) return src;
+    // Frases con el nombre del niño ("¡Hola, Ana!"): se usa la misma frase
+    // con voz natural pero sin el nombre (el nombre se ve en pantalla).
+    var nom = PW.nombre ? normalizar(PW.nombre()) : '';
+    if (nom) {
+      var esc = nom.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      var sin = n.replace(new RegExp('(^| )' + esc + '(?= |$)', 'g'), ' ').replace(/\s+/g, ' ').trim();
+      if (sin === 'es la plantita de') sin = 'es tu plantita';
+      if (sin && sin !== n) return L[it.quien + '|' + sin] || L['quindi|' + sin] || null;
+    }
+    return null;
   }
 
   function palabras(t) { return t.trim().split(/\s+/).length; }
@@ -217,8 +228,13 @@
     var src = buscarAudio(it);
     if (src) {
       var fallo = false;
-      var aRespaldo = function () { if (fallo || terminado || miTurno !== turno) return; fallo = true; clearTimeout(timerFin); vozNavegador(); };
-      reproductor.onended = fin;
+      var aRespaldo = function () {
+        if (fallo || terminado || miTurno !== turno) return;
+        fallo = true; clearTimeout(timerFin);
+        try { reproductor.pause(); } catch (e) { } // que no suenen dos voces a la vez
+        vozNavegador();
+      };
+      reproductor.onended = function () { if (!fallo) fin(); };
       reproductor.onerror = aRespaldo;
       reproductor.onloadedmetadata = function () {
         if (miTurno !== turno) return;
@@ -227,9 +243,9 @@
       };
       reproductor.muted = false;
       reproductor.src = src;
-      timerFin = setTimeout(aRespaldo, 4000); // si el archivo no carga, voz del navegador
+      timerFin = setTimeout(aRespaldo, 10000); // si el archivo no carga (internet lento), voz del navegador
       var pr = reproductor.play();
-      if (pr && pr.catch) pr.catch(aRespaldo);
+      if (pr && pr.catch) pr.catch(function (e) { if (!e || e.name !== 'AbortError') aRespaldo(); });
       return;
     }
     vozNavegador();

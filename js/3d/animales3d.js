@@ -66,7 +66,8 @@
         a.esf('#FFFFFF', [0.3, 0.052, 0.08], [s * 0.55, 0.005, 0.1], g);
         return g;
       });
-      a.extra = function (t) { a.alas.forEach(function (g, i) { var s = i ? 1 : -1; g.rotation.z = s * (0.2 + Math.sin(t * (a.vuela ? 6 : 1.2)) * (a.vuela ? 0.5 : 0.1)); }); };
+      // a.plegado (posado en el inicio): alas recogidas hacia atrás, para no tapar a los vecinos
+      a.extra = function (t) { a.alas.forEach(function (g, i) { var s = i ? 1 : -1; g.rotation.z = s * (0.2 + Math.sin(t * (a.vuela ? 6 : 1.2)) * (a.vuela ? 0.5 : 0.1)); g.rotation.y = a.plegado && !a.vuela ? s * 1.25 : 0; }); };
       a.alturaFoco = 0.78; a.distFoco = 1.5;
       return a;
     },

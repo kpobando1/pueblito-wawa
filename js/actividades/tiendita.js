@@ -23,12 +23,17 @@
   var FRUTAS_VAR = [['manzana', 'platano', 'naranja'], ['uvas', 'mango', 'pina'], ['frutilla', 'naranjilla', 'sandia']];
   var NOMBRE_FRUTA = { manzana: 'la manzana', platano: 'el plátano', naranja: 'la naranja', uvas: 'las uvas', mango: 'el mango', pina: 'la piña', frutilla: 'la frutilla', naranjilla: 'la naranjilla', sandia: 'la sandía' };
   var NUM = ['uno', 'dos', 'tres', 'cuatro', 'cinco'];
-  var VISTA = { pos: [0, 2.5, 6.4], obj: [0, 0.9, -0.2], min: 3, max: 9 };
-  var VISTA_MOSTRADOR = { pos: [0, 2.15, 3.3], obj: [0, 1.05, -1.0], min: 2, max: 6 };
+  // giro/polar/min: la cámara gira un poco, pero no se mete detrás del mostrador ni sube tanto
+  // que el toldo tape a Doña Rosita (ni baja tanto que el mostrador tape las monedas)
+  var VISTA = { pos: [0, 2.5, 6.4], obj: [0, 0.9, -0.2], min: 4.5, max: 9, giro: 0.6, polar: [0.95, 1.38] };
+  var VISTA_MOSTRADOR = { pos: [0, 2.15, 3.3], obj: [0, 1.05, -1.0], min: 3.3, max: 6, giro: 0.5, polar: [1.05, 1.35] };
+  /* Distribución del mostrador (paso 2 y 3), para que nada tape a Doña Rosita:
+     a su izquierda la fruta con su precio (y luego el chanchito); a su derecha la bandeja. */
+  var ROSITA_X = 0.2, TARIMA = 0.45, IZQ_X = -0.85, BANDEJA_X = 0.9;
 
   /* ---------------- Escena: la tiendita de barrio ---------------- */
   function crear() {
-    var e = A.base({ vista: VISTA, radio: 6.5, pasto: '#9BD77A', quindi: [-2.4, 1.9, 1.2] });
+    var e = A.base({ vista: VISTA, radio: 6.5, pasto: '#5FC744', quindi: [-2.4, 1.9, 1.2] });
     var t = new T.Group(); e.three.add(t);
     var piso = W.cajaRedonda(5.4, 0.08, 3.3, 0.03, '#C99064'); piso.position.set(0, 0.08, -1.25); t.add(piso);
     for (var i = 0; i < 6; i++) { var tabla = W.malla(G().caja(), W.mat('#B07A4E'), [5.3, 0.005, 0.02], [0, 0.125, -2.7 + i * 0.55], false); t.add(tabla); }
@@ -78,8 +83,10 @@
     var arb = [W.arbol(-4.4, -1.5, 1.1), W.arbol(4.5, -1.2, 1, 'oscuro'), W.arbol(-4, 2.6, 0.8, 'oscuro'), W.arbol(4.2, 2.8, 0.9)];
     arb.forEach(function (a) { e.three.add(a); }); W.mecer(e, arb);
     W.flores(e, 90, 6.4, 3.4);
-    // Doña Rosita detrás del mostrador
-    e.rosita = P.rosita().en(e, 'rosita', 0.45, 0.12, -2.05);
+    // Doña Rosita detrás del mostrador, sobre una tarima: así se le ve medio cuerpo
+    // (antes su cabeza quedaba a la altura del mostrador y no se la veía)
+    var tarima = W.cajaRedonda(0.9, TARIMA, 0.55, 0.04, '#8A5A3C'); tarima.position.set(ROSITA_X, 0.12 + TARIMA / 2, -2.05); t.add(tarima);
+    e.rosita = P.rosita().en(e, 'rosita', ROSITA_X, 0.12 + TARIMA, -2.05);
     return e;
   }
   function G() { return W.geo; }
@@ -96,13 +103,14 @@
 
     /* ---- Paso 1: Necesito o quiero ---- */
     var canasta = W.canasta(); canasta.position.set(-1.7, 0.12, 0.25); canasta.scale.setScalar(1.35); e.three.add(canasta);
-    var casa = O.casita(); casa.position.set(-1.7, 1.15, 0.25); casa.scale.setScalar(1.6); e.three.add(casa);
+    // La casita (símbolo de "necesito") flota más arriba: así no tapa la canasta
+    var casa = O.casita(); casa.position.set(-1.7, 1.5, 0.25); casa.scale.setScalar(1.4); e.three.add(casa);
     var nube = O.nube(); nube.position.set(1.7, 0.85, 0.25); nube.scale.setScalar(1.25); e.three.add(nube);
     A.flotar(e, casa, 0.06); A.flotar(e, nube, 0.08, 1.4);
     e.al(function (t) { casa.rotation.y = Math.sin(t) * 0.4; });
     var objs = ORDEN[ctx.variante].map(function (k, i) {
       var o = O[k](); o.userData.k = k;
-      o.position.set(-2.1 + i * 0.84, 0.42, 1.55); o.scale.setScalar(1.5);
+      o.position.set(-2.1 + i * 0.84, 0.42, 1.85); o.scale.setScalar(1.5);   // un poco más adelante: no rozan la canasta ni la nube
       e.three.add(o); A.flotar(e, o, 0.05);
       return o;
     });
@@ -115,7 +123,7 @@
       objs.forEach(function (o) {
         A.arrastrable(s, o, {
           destinos: [{ obj: canasta, radio: 1.0, cat: 'necesito' }, { obj: nube, radio: 1.0, cat: 'quiero' }],
-          alTomar: function () { rosaYa(DECIR[o.userData.k][0], { opcional: true, suave: true }); },
+          alTomar: function () { rosaYa(DECIR[o.userData.k][0], { opcional: true, suave: 'quieta' }); },
           acepta: function (d) { return CAT[o.userData.k] === d.cat; },
           alColocar: function (d) {
             o.userData.quieto = true;
@@ -123,10 +131,10 @@
             A.encajar(o, d.obj, off, 1.1);
             hechos++;
             rosita.celebrar();
-            rosaYa(DECIR[o.userData.k][1], { suave: true });
+            rosaYa(DECIR[o.userData.k][1], { suave: 'quieta' });   // la cámara no se mueve mientras juega
             if (hechos === 6) PW.voz.esperarSilencio().then(function () { return rosa('¡Muy bien! Primero lo que necesitamos.'); }).then(res);
           },
-          alFallar: function () { rosaYa('Mmm... ¿seguro? Probemos otra vez.', { opcional: true, suave: true }); }
+          alFallar: function () { rosaYa('Mmm... ¿seguro? Probemos otra vez.', { opcional: true, suave: 'quieta' }); }
         });
       });
     });
@@ -137,25 +145,25 @@
     /* ---- Paso 2: Pagar (3 compras) ---- */
     await M.fijarVista(VISTA_MOSTRADOR, 1.2);
     var banco = W.cajaRedonda(2.4, 0.5, 0.5, 0.08, '#C99064'); banco.position.set(0, 0.35, -0.15); e.three.add(banco);
-    var bandeja = W.cajaRedonda(1.15, 0.05, 0.5, 0.02, '#E8A010'); bandeja.position.set(0.55, 1.06, -1.05); e.three.add(bandeja);
+    var bandeja = W.cajaRedonda(1.15, 0.05, 0.5, 0.02, '#E8A010'); bandeja.position.set(BANDEJA_X, 1.06, -1.0); e.three.add(bandeja);
     var frutas = FRUTAS_VAR[ctx.variante], precios = [2, 3, 4];
     for (var c = 0; c < 3; c++) await compra(frutas[c], precios[c], c === 0);
     ctx.paso(2);
 
     async function compra(fruta, precio, primera) {
-      var f = O.fruta(fruta); f.position.set(-0.6, 1.3, -1.15); f.scale.setScalar(2.4); e.three.add(f);
+      var f = O.fruta(fruta); f.position.set(IZQ_X, 1.3, -1.15); f.scale.setScalar(2.4); e.three.add(f);
       M.animar(0.5, function (k) { f.scale.setScalar(2.4 * k); }, 'rebote');
       e.al(function (t) { f.rotation.y = Math.sin(t * 1.5) * 0.4; });
       // Precio: monedas que flotan sobre la fruta
-      var precioG = new T.Group(); precioG.position.set(-0.6, 1.85, -1.15); e.three.add(precioG);
+      var precioG = new T.Group(); precioG.position.set(IZQ_X, 1.85, -1.15); e.three.add(precioG);
       var slots = [];
       for (var i = 0; i < precio; i++) {
         var pm = W.moneda(); pm.rotation.x = Math.PI / 2; pm.position.x = (i - (precio - 1) / 2) * 0.36; precioG.add(pm);
-        var slot = W.malla(new T.TorusGeometry(0.13, 0.02, 8, 24), W.mat('#FFFFFF', { t: 0.8 }), null, [0.55 + (i - (precio - 1) / 2) * 0.28, 1.1, -1.05]);
+        var slot = W.malla(new T.TorusGeometry(0.13, 0.02, 8, 24), W.mat('#FFFFFF', { t: 0.8 }), null, [BANDEJA_X + (i - (precio - 1) / 2) * 0.28, 1.1, -1.0]);
         slot.rotation.x = Math.PI / 2; e.three.add(slot); slots.push(slot);
       }
       var monedas = [];
-      for (var j = 0; j < 5; j++) { var m = W.moneda(); m.position.set(-0.9 + j * 0.45, 0.65, -0.15); m.scale.setScalar(1.5); e.three.add(m); A.flotar(e, m, 0.04); monedas.push(m); }
+      for (var j = 0; j < 5; j++) { var m = W.moneda(); m.position.set(-0.9 + j * 0.45, 0.72, -0.15); m.scale.setScalar(1.5); e.three.add(m); A.flotar(e, m, 0.04); monedas.push(m); }
       var nom = NOMBRE_FRUTA[fruta].replace(/^./, function (x) { return x.toUpperCase(); });
       rosita.hacer('senalar');
       await rosa(nom + (/^las /.test(NOMBRE_FRUTA[fruta]) ? ' cuestan ' : ' cuesta ') + NUM[precio - 1] + ' monedas.', { instruccion: true });
@@ -172,12 +180,12 @@
               var slot = slots[n]; n++;
               A.encajar(m, slot, [0, 0.03, 0], 1.2);
               PW.audio.tocar('tin');
-              var conteo = rosaYa(NUM[n - 1], { suave: true });
+              var conteo = rosaYa(NUM[n - 1], { suave: 'quieta' });
               if (n === precio) {
                 monedas.forEach(function (x) { if (!x.userData.quieto) { M.quitarTocable(x); M.guiar(x, false); } });
                 conteo.then(function () {
                   rosita.celebrar(); M.chispas(f, 12);
-                  M.animar(0.8, function (k) { f.position.z = -1.15 + k * 1.6; f.position.y = 1.3 + Math.sin(k * Math.PI) * 0.6; f.scale.setScalar(2.4 * (1 - k)); }, 'suave');
+                  M.animar(0.8, function (k) { f.position.x = IZQ_X * (1 - k); f.position.z = -1.15 + k * 1.6; f.position.y = 1.3 + Math.sin(k * Math.PI) * 0.6; f.scale.setScalar(2.4 * (1 - k)); }, 'suave');
                   return rosa('¡Gracias! Aquí tienes.');
                 }).then(res);
               }
@@ -191,10 +199,12 @@
     }
 
     /* ---- Paso 3: La alcancía ---- */
-    var chancho = O.chanchito(); chancho.position.set(0.15, 1.04, -1.15); chancho.scale.setScalar(1.25); e.three.add(chancho);
+    // El chanchito va a un lado del mostrador: en el centro tapaba a Doña Rosita
+    var chancho = O.chanchito(); chancho.position.set(IZQ_X, 1.04, -1.15); chancho.scale.setScalar(1.25); e.three.add(chancho);
     M.animar(0.6, function (k) { chancho.scale.setScalar(1.25 * k); }, 'rebote');
     var monedas = [];
-    for (var q = 0; q < 3; q++) { var m3 = W.moneda(); m3.position.set(-0.45 + q * 0.45, 0.65, -0.15); m3.scale.setScalar(1.5); e.three.add(m3); A.flotar(e, m3, 0.04); monedas.push(m3); }
+    // Monedas sobre el banco (a 0.72: al flotar ya no se hunden en él)
+    for (var q = 0; q < 3; q++) { var m3 = W.moneda(); m3.position.set(-0.45 + q * 0.45, 0.72, -0.15); m3.scale.setScalar(1.5); e.three.add(m3); A.flotar(e, m3, 0.04); monedas.push(m3); }
     await s.voz(['¡Sobraron monedas!', 'Guárdalas en el chanchito.'], { instruccion: true });
     await new Promise(function (res) {
       var n = 0;
@@ -218,13 +228,13 @@
       });
     });
     // ¡El sueño! Una cometa sale volando
-    var cometa = O.cometa(); cometa.position.set(0.15, 1.6, -1.1); cometa.scale.setScalar(0.1); e.three.add(cometa);
+    var cometa = O.cometa(); cometa.position.set(IZQ_X, 1.6, -1.1); cometa.scale.setScalar(0.1); e.three.add(cometa);
     PW.audio.tocar('despertar'); M.chispas(chancho, 16);
     await M.animar(0.6, function (k) { cometa.scale.setScalar(0.1 + k * 0.9); }, 'rebote');
     PW.voz.hablar('¡Ahorrar cumple sueños!');
     M.irCamara(new T.Vector3(0, 2.4, 4.6), new T.Vector3(0, 2.6, -1), 1.6);
     e.al(function (t) { cometa.rotation.z = Math.sin(t * 2) * 0.25; cometa.userData.cola.rotation.z = Math.sin(t * 3) * 0.4; });
-    await M.animar(3, function (k) { cometa.position.set(0.15 + Math.sin(k * 6) * 0.4, 1.6 + k * 2.4, -1.1 - k * 1.5); }, 'suave');
+    await M.animar(3, function (k) { cometa.position.set(IZQ_X * (1 - k * 0.6) + Math.sin(k * 6) * 0.4, 1.6 + k * 2.4, -1.1 - k * 1.5); }, 'suave');
     await PW.voz.esperarSilencio();
     await M.volverVista(1);
     ctx.terminar();

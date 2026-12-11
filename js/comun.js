@@ -26,6 +26,29 @@
   };
   PW.esperar = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
 
+  /* ---------------- Nombre del niño o niña (guardado en el dispositivo) ---------------- */
+  PW.nombre = function () { return (PW.progreso.estado.nombre || '').trim(); };
+  PW.escapar = function (t) { return String(t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+
+  /* ---------------- Áreas y títulos divertidos de cada actividad ---------------- */
+  PW.TITULOS = {
+    tiendita: { area: 'Educación Financiera', titulo: '¡Mi alcancía mágica!', color: '#FFB020' },
+    cruce: { area: 'Educación Vial', titulo: '¡Cruzo seguro!', color: '#EF476F' },
+    huerto: { area: 'Desarrollo Sostenible', titulo: '¡Cuidamos la Tierra!', color: '#2FB36B' },
+    plaza: { area: 'Educación en Valores', titulo: '¡Compartir es querer!', color: '#9B5DE5' },
+    casita: { area: 'Educación Socioemocional', titulo: '¡Mis sentimientos importan!', color: '#1E9FD8' }
+  };
+
+  /* Felicitaciones con el nombre: de vez en cuando, "¡Muy bien, Ana!" (voz de quien felicita). */
+  (function () {
+    var original = PW.voz.felicitar, n = 0;
+    PW.voz.felicitar = function (o) {
+      var nom = PW.nombre();
+      if (nom && ++n % 3 === 0) { o = o || {}; return PW.voz.hablar('¡Muy bien, ' + nom + '!', { quien: o.quien, ancla: o.ancla, opcional: true }); }
+      return original(o);
+    };
+  })();
+
   /* =========================================================
      QUINDI GUÍA (puente con voz.js)
      voz.js llama a PW.guia.subtitulo() y PW.guia.hablando()
@@ -72,6 +95,53 @@
     });
     return el;
   };
+  /**
+   * Botón de "mantener presionado": un anillo se llena mientras se mantiene
+   * el dedo; al soltar antes de tiempo, se vacía. el debe contener un
+   * <circle class="anillo-mantener"> (r = 20 → 126 de largo) o se usa --k.
+   */
+  PW.ui.mantener = function (el, ms, alCompletar, alAvanzar) {
+    var t0 = 0, raf = 0, id = null;
+    var anillo = el.querySelector('.anillo-mantener'), largo = anillo ? parseFloat(anillo.getAttribute('data-largo') || 126) : 0;
+    function pintar(k) {
+      if (anillo) anillo.style.strokeDashoffset = String(largo * (1 - k));
+      el.style.setProperty('--k', k.toFixed(3));
+      if (alAvanzar) alAvanzar(k);
+    }
+    function paso() {
+      var k = Math.min(1, (performance.now() - t0) / ms);
+      pintar(k);
+      if (k >= 1) { terminar(false); alCompletar(); return; }
+      raf = requestAnimationFrame(paso);
+    }
+    function empezar(e) {
+      if (e.button > 0) return;
+      e.preventDefault();
+      if (raf) return;
+      id = e.pointerId;
+      try { el.setPointerCapture(id); } catch (er) { }
+      t0 = performance.now();
+      el.classList.add('cargando');
+      raf = requestAnimationFrame(paso);
+    }
+    function terminar(soltado) {
+      cancelAnimationFrame(raf); raf = 0;
+      el.classList.remove('cargando');
+      if (soltado) pintar(0);
+      else setTimeout(function () { pintar(0); }, 300);
+    }
+    el.addEventListener('pointerdown', empezar);
+    el.addEventListener('pointerup', function () { if (raf) terminar(true); });
+    el.addEventListener('pointercancel', function () { if (raf) terminar(true); });
+    el.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    pintar(0);
+    return el;
+  };
+  /** Anillo SVG para PW.ui.mantener. */
+  PW.ui.anilloSVG = function () {
+    return '<svg class="anillo-svg" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20" class="anillo-mantener-fondo"/><circle cx="24" cy="24" r="20" class="anillo-mantener" data-largo="125.7"/></svg>';
+  };
+
   PW.ui.centro = function (el) { var r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, r: r }; };
   PW.ui.guiar = function (el, si) { if (el) el.classList.toggle('guiado', si !== false); };
 
@@ -115,7 +185,8 @@
     var esc = PW.M3.escena();
     if (esc) Object.keys(esc.actores).forEach(function (k) { var a = esc.actores[k]; if (a && a.celebrar) a.celebrar(); });
     var cada = setInterval(function () { PW.guia.celebrar(); PW.particulas.confeti(14); }, 1500);
-    var voz = PW.voz.hablar(frase || '¡Lo lograste!');
+    var nom = PW.nombre();
+    var voz = PW.voz.hablar(nom ? ['¡Bravo, ' + nom + '!', frase || '¡Lo lograste!'] : (frase || '¡Lo lograste!'));
     return Promise.all([voz, PW.esperar(PW.reducido ? 1500 : 3000)]).then(function () { clearInterval(cada); });
   };
 

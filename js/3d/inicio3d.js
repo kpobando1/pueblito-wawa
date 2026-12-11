@@ -84,25 +84,62 @@
     brillo.rotation.z = 0.6; brillo.userData.sinBrillo = true;
     cuerpo.add(disco, frente, aro, brillo);
     var ic = ICONO[d.id](); ic.position.z = 0.28; ic.scale.multiplyScalar(1.25); cuerpo.add(ic);
-    g.userData.icono = ic; g.userData.cuerpo = cuerpo; g.userData.id = d.id;
+    // Cinta con el área y el título divertido (tocarla también abre la actividad)
+    var t = PW.TITULOS[d.id], cinta = W.etiqueta(t.area, t.titulo, d.color);
+    cinta.position.set(0, -1.0, 0.15); g.add(cinta);
+    g.userData.icono = ic; g.userData.cuerpo = cuerpo; g.userData.id = d.id; g.userData.cinta = cinta;
     return g;
   }
 
   /** Crea la escena de inicio. o.noche: pueblito dormido. */
   I.crear = function (o) {
     o = o || {};
-    var e = PW.A3.base({
-      vista: { pos: [0, 2.3, 7.6], obj: [0, 1.25, 0], min: 4.5, max: 11 },
-      radio: 7, quindi: [0, 2.35, 1.9], mariposas: 4
-    });
+    // Distribución según la pantalla: una fila (horizontal) o grilla 2×3 (celular vertical)
+    var asp = window.innerWidth / window.innerHeight, vertical = asp < 0.9;
+    var lugares, escCinta, vista, quindiPos;
+    if (vertical) {
+      vista = { pos: [0, 2.9, 10.6], obj: [0, 2.55, 0], min: 6, max: 14, fijo: true };
+      var col = Math.min(1.05, 10.6 * Math.tan(21 * Math.PI / 180) * asp - 0.85);
+      lugares = [[-col, 4.75], [col, 4.75], [-col, 2.85], [col, 2.85], [-col, 1.0]];
+      quindiPos = [col, 1.15, 0.6]; escCinta = Math.min(1.5, col * 1.8);
+    } else {
+      vista = { pos: [0, 2.3, 7.6], obj: [0, 1.25, 0], min: 4.5, max: 11 };
+      var f = asp < 1.35 ? Math.pow(1.35 / asp, 0.85) : 1, anchoMedio = 7.67 * f * Math.tan(21 * Math.PI / 180) * asp;
+      var paso = Math.min(1.8, (anchoMedio - 0.95) / 2);
+      lugares = [0, 1, 2, 3, 4].map(function (i) { return [(i - 2) * paso, 1.38]; });
+      quindiPos = [0, 2.85, 0.1]; escCinta = Math.min(1.6, paso * 0.96);
+    }
+    var e = PW.A3.base({ vista: vista, radio: 7, quindi: quindiPos, mariposas: 4 });
+    // Fila de adelante: la plantita (a la izquierda), los vecinos y el visitante del día (a la derecha).
+    // Va entre la cámara y los botones, más abajo que las cintas y a la medida del ancho de la pantalla:
+    // así ningún letrero ni botón tapa a los personajes (antes los vecinos vivían detrás de los botones
+    // y el visitante quedaba pegado a las cintas o se salía de la pantalla).
+    var camZ = vertical ? 10.6 : 7.6 * (asp < 1.35 ? Math.pow(1.35 / asp, 0.85) : 1);
+    var dist = vertical ? 7.8 : 4.7, zFila = camZ - dist, n = vertical ? 4 : 6;
+    var medio = dist * Math.tan(21 * Math.PI / 180) * asp * (vertical ? 0.68 : 0.78), pasoF = 2 * medio / (n - 0.25);   // la plantita deja más lugar: tiene su letrero al lado
+    var fila = [];
+    for (var k = 0; k < n; k++) { var xf = k === 0 ? -medio : -medio + (k + 0.75) * pasoF; fila.push([xf, zFila, Math.atan2(-xf, camZ - zFila) * 0.6]); }
+    e.escFila = vertical ? 0.46 : 0.52;
+    e.escPlantita = vertical ? 0.42 : 0.65;   // en vertical la plantita es más baja: no llega a la cinta de arriba
+    e.puestos = { plantita: fila[0], visitante: fila[n - 1], vecinos: fila.slice(1, n - 1) };
     var q = e.quindi;
-    q.grupo.scale.setScalar(1.55);
-    // Botones en arco
+    q.grupo.scale.setScalar(vertical ? 1.15 : 1.35);
+    e.quindiCasa = q.casa.clone(); e.vertical = vertical;
+    // Botones (separados para que las cintas con títulos no se tapen)
     e.botones = {};
     I.ACT.forEach(function (d, i) {
-      var a = (i - 2) * 0.42, b = boton(d);
-      b.position.set(Math.sin(a) * 3.1, 1.05 + Math.cos(i * 1.7) * 0.08, Math.cos(a) * 3.1 - 2.9);
-      b.lookAt(0, 1.2, 6);
+      var b = boton(d), L = lugares[i];
+      b.position.set(L[0], L[1] + Math.cos(i * 1.7) * 0.04, 0.3 - Math.abs(L[0]) * 0.12);
+      b.lookAt(0, vertical ? 2.9 : 1.6, 8);
+      var c = b.userData.cinta; c.scale.multiplyScalar(escCinta / 1.6); c.position.y = -0.56 - c.scale.y * 0.36;
+      // Si la cinta queda bajo el pasto (botón de abajo en vertical), se acerca a la cámara por su misma
+      // línea de vista y se achica en proporción: en pantalla se ve igual, pero ya no la corta el suelo.
+      b.updateMatrixWorld(true);
+      var P = c.getWorldPosition(new T.Vector3()), C = new T.Vector3().fromArray(vista.pos), medioAlto = c.scale.y * 0.36;
+      if (P.y - medioAlto < 0.1) {
+        var tc = (0.1 + medioAlto - P.y) / (C.y - P.y + medioAlto);
+        c.position.copy(b.worldToLocal(P.lerp(C, tc))); c.scale.multiplyScalar(1 - tc);
+      }
       e.three.add(b);
       e.botones[d.id] = b;
       var f = i * 1.3;
@@ -121,36 +158,59 @@
     arboles.forEach(function (a) { e.three.add(a); });
     W.mecer(e, arboles);
     [W.casa(-1.6, -5.4, 0.9, '#FFD6A5', '#D9653B', 0.2), W.casa(1.5, -5.6, 0.85, '#BDE0FE', '#C9542F', -0.2)].forEach(function (c) { e.three.add(c); });
-    e.three.add(W.arbusto(-3.6, 1.2, 1.1), W.arbusto(3.8, 0.6, 1, '#4FAE66'), W.piedra(2.2, 3.4, 1.3), W.piedra(-2.5, 3.6, 1));
+    e.three.add(W.arbusto(-3.6, 1.2, 1.1), W.arbusto(3.8, 0.6, 1, '#4FAE66'), W.piedra(4.3, -0.6, 1.2), W.piedra(-4.2, -0.4, 1));   // piedras atrás, a los lados: no tapan a la fila de adelante
     W.flores(e, 140, 6.7, 1.4);
     // Mi plantita
+    // Quindi nunca se pone encima de los botones (aunque aún no se puedan tocar)
+    e.evitar = Object.keys(e.botones).map(function (k) { return e.botones[k]; });
     var pl = PW.progreso.estado.plantita;
-    if (pl.sembrada) {
-      e.plantita = W.plantita(pl.especie, pl.etapa);
-      e.plantita.position.set(-2.3, 0.06, 2.6); e.plantita.scale.setScalar(1.4);
-      e.three.add(e.plantita);
-      M.tocable(e.plantita, { alTocar: function () { M.chispas(e.plantita, 8); PW.voz.hablar(pl.etapa >= 5 ? '¡Tu plantita dio frutos!' : '¡Mañana veremos cuánto creció!', { interrumpir: true }); } });
-    }
+    if (pl.sembrada) I.ponerPlantita(e, false);
     if (o.noche) I.noche(e, false);
     return e;
   };
 
-  /** Explica cada botón: se ilumina y crece mientras Quindi dice qué es. */
+  /** "Mi plantita de [nombre]": maceta con su letrero. animado: crece desde cero. */
+  I.ponerPlantita = function (e, animado) {
+    var pl = PW.progreso.estado.plantita, nom = PW.nombre();
+    if (e.plantita) { e.plantita.visible = false; M.quitarTocable(e.plantita); }
+    var g = new T.Group(), pp = e.puestos ? e.puestos.plantita : [-2.4, 2.5]; g.position.set(pp[0], 0.06, pp[1]);
+    // El tamaño va en un grupo interno: main.js anima la escala de g al crecer (0 → 1)
+    var cont = new T.Group(); cont.scale.setScalar(e.escPlantita || 0.75); g.add(cont);
+    var p = W.plantita(pl.especie, pl.etapa); p.scale.setScalar(1.4); cont.add(p);
+    var cartel = W.letrero(nom ? 'Mi plantita de ' + nom : 'Mi plantita'); cartel.position.set(0.62, 0, 0.1); cartel.rotation.y = -0.25; cartel.scale.setScalar(0.85); cont.add(cartel);
+    e.three.add(g); e.plantita = g;
+    if (animado) g.scale.setScalar(0.01);
+    M.tocable(g, {
+      alTocar: function () {
+        M.chispas(g, 8);
+        var f = pl.etapa >= 5 ? '¡Tu plantita dio frutos!' : '¡Mañana veremos cuánto creció!';
+        PW.voz.hablar(nom ? ['¡Es la plantita de ' + nom + '!', f] : f, { interrumpir: true });
+      }
+    });
+    return g;
+  };
+
+  /** Dice el área y el título de un botón (por ejemplo: "Educación Vial. ¡Cruzo seguro!"). */
+  I.frases = function (id) { var t = PW.TITULOS[id]; return [t.area + '.', t.titulo]; };
+
+  /** Explica cada botón: se ilumina y crece mientras Quindi dice su área y su título. */
   I.explicar = function (s, e) {
-    var lista = I.ACT.map(function (d) { return { obj: e.botones[d.id], frase: I.FRASE[d.id] }; });
+    var lista = I.ACT.map(function (d) { return { obj: e.botones[d.id], frase: I.frases(d.id) }; });
     return PW.A3.explicarOpciones(s, lista, ['¿A dónde vamos hoy?', 'Toca un botón.']);
   };
 
   /** Llegada del visitante del día (camina, salta o vuela hasta su lugar). */
   I.llegaVisitante = async function (e, idx, acc) {
-    var a = PW.P3.visitante(idx, acc), d = a.datos;
-    var fin = new T.Vector3(2.5, 0.06, 2.4), ini;
+    var a = PW.P3.visitante(idx, acc), d = a.datos, pv = e.puestos ? e.puestos.visitante : [2.5, 2.4];
+    var fin = new T.Vector3(pv[0], 0.06, pv[1]), ini;
     a.en(e, 'visitante', 0, 0, 0, -0.5);
+    a.grupo.scale.setScalar(e.escFila || 1); a.plegado = true;
     e.visitante = a;
     if (d.llegada === 'vuela') { ini = new T.Vector3(7, 5, -3); a.vuela = true; }
     else ini = new T.Vector3(7.5, 0.06, 1.5);
     a.grupo.position.copy(ini);
-    await M.irCamara(new T.Vector3(3.2, 1.8, 6.4), new T.Vector3(2.5, 0.7, 2.2), 1.1);
+    var kc = 0.45 + 0.55 * (e.escFila || 1);   // la cámara se acerca según el tamaño del visitante
+    await M.irCamara(new T.Vector3(fin.x + 0.7 * kc, 0.06 + 3.1 * kc, fin.z + 3.6 * kc), new T.Vector3(fin.x, 0.06 + 0.75 * kc, fin.z - 0.2), 1.1);
     PW.audio.tocar(d.llegada === 'vuela' ? 'whoosh' : 'paso');
     if (d.llegada === 'vuela') {
       await M.animar(2.2, function (k) { a.grupo.position.lerpVectors(ini, fin, k); a.grupo.position.y += Math.sin(k * Math.PI) * 1.2; }, 'suave');
@@ -175,8 +235,9 @@
 
   /** Pone un visitante que ya llegó (sin animación de llegada). */
   I.ponerVisitante = function (e, idx, acc) {
-    var a = PW.P3.visitante(idx, acc);
-    a.en(e, 'visitante', 2.5, 0.06, 2.4, -0.4);
+    var a = PW.P3.visitante(idx, acc), pv = e.puestos ? e.puestos.visitante : [2.5, 2.4];
+    a.en(e, 'visitante', pv[0], 0.06, pv[1], pv[2] != null ? pv[2] : -0.4);
+    a.grupo.scale.setScalar(e.escFila || 1); a.plegado = true;
     e.visitante = a;
     M.tocable(a.grupo, { alTocar: function () { a.saltar(0.3); M.corazones(a.grupo, 3); PW.P3.hablaVisitante(a, a.datos.frases[0]); } });
     return a;
@@ -190,6 +251,8 @@
     if (!animado) e.estrellas.opacity = 1;
     var h0 = e.hemi.intensity, s0 = e.sol.intensity;
     var c0 = e.sol.color.clone(), c1 = new T.Color('#9DB4FF');
+    if (!e.luzDia) e.luzDia = { h: h0, s: s0, c: c0.clone(), a: e.cielo.uniforms.a.value.clone(), b: e.cielo.uniforms.b.value.clone() };
+    e.linternas = e.linternas || [];
     M.animar(dur, function (k) {
       e.hemi.intensity = h0 + (0.35 - h0) * k;
       e.sol.intensity = s0 + (0.35 - s0) * k;
@@ -198,12 +261,25 @@
     // Linternitas cálidas sobre los botones
     Object.keys(e.botones || {}).forEach(function (k) {
       var l = new T.PointLight('#FFD58A', animado ? 0 : 0.6, 2.5, 2);
-      l.position.copy(e.botones[k].position).add(new T.Vector3(0, 0.9, 0.3)); e.three.add(l);
+      l.position.copy(e.botones[k].position).add(new T.Vector3(0, 0.9, 0.3)); e.three.add(l); e.linternas.push(l);
       if (animado) M.animar(dur, function (q) { l.intensity = q * 0.6; });
     });
     var q = e.quindi;
-    q.casa.set(0, 1.0, 1.6);
+    // Duerme donde no tapa botones ni el cartel de la noche
+    if (e.vertical) q.casa.copy(e.quindiCasa); else q.casa.set(2.35, 0.05, 2.6);
     return W.colorCielo(e, '#141D45', '#3B3F8C', dur).then(function () { q.dormir(true); });
+  };
+  /** Amanece otra vez (el adulto dio más tiempo): Quindi despierta. */
+  I.despertar = function (e) {
+    var d = e.luzDia, q = e.quindi;
+    if (!d) { q.dormir(false); return Promise.resolve(); }
+    var h0 = e.hemi.intensity, s0 = e.sol.intensity, c0 = e.sol.color.clone();
+    if (e.estrellas) e.estrellas.userData.obj = 0;
+    (e.linternas || []).forEach(function (l) { var i0 = l.intensity; M.animar(2, function (k) { l.intensity = i0 * (1 - k); }); });
+    M.animar(2.2, function (k) { e.hemi.intensity = h0 + (d.h - h0) * k; e.sol.intensity = s0 + (d.s - s0) * k; e.sol.color.copy(c0).lerp(d.c, k); });
+    q.dormir(false); q.celebrar();
+    q.casa.copy(e.quindiCasa || q.casa);
+    return W.colorCielo(e, '#' + d.a.getHexString(), '#' + d.b.getHexString(), 2.2);
   };
   /** Atardecer (antes de la noche). */
   I.atardecer = function (e) { return W.colorCielo(e, '#7A6BC2', '#FFB17A', 3); };

@@ -25,7 +25,7 @@
   ];
 
   function crear() {
-    var e = A.base({ vista: VISTA, radio: 6.8, pasto: '#9BD77A', quindi: [-2.7, 2.2, 1.4] });
+    var e = A.base({ vista: VISTA, radio: 6.8, pasto: '#5FC744', quindi: [-2.7, 2.2, 1.4] });
     // Piso de piedra de la plaza
     var piso = W.cil('#E6DCCF', 3.4, 0.06, [0, 0.07, -0.4], { r: 0.9 }); e.three.add(piso);
     var anillo = W.malla(new T.TorusGeometry(2.6, 0.04, 6, 64), W.mat('#CFC2B2'), null, [0, 0.1, -0.4]); anillo.rotation.x = Math.PI / 2; e.three.add(anillo);
@@ -48,7 +48,9 @@
 
   /** Pedestal redondo para una opción, con mini personajes actuándola. */
   function pedestal(e, x, color) {
-    var g = new T.Group(); g.position.set(x, 0.08, 1.85);
+    var g = new T.Group(), vert = innerWidth < innerHeight * 0.8;
+    // En celular vertical, los pedestales se acercan para que no queden cortados
+    g.position.set(vert ? x * 0.6 : x, 0.08, 1.85); if (vert) g.scale.setScalar(0.72);
     var base = W.malla(new T.CylinderGeometry(0.95, 1.0, 0.2, 40), W.matPropio(color, { r: 0.4 }), null, [0, 0.1, 0]); g.add(base);
     var tope = W.malla(new T.CylinderGeometry(0.88, 0.88, 0.04, 40), W.matPropio('#FFF8EC', { r: 0.6 }), null, [0, 0.22, 0]); g.add(tope);
     var aro = W.malla(new T.TorusGeometry(0.97, 0.04, 8, 40), W.mat('#FFFFFF'), null, [0, 0.2, 0]); aro.rotation.x = Math.PI / 2; g.add(aro);

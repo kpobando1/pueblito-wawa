@@ -29,7 +29,7 @@
 
   /* ---------------- Escena: la sala de la casita ---------------- */
   function crear() {
-    var e = A.base({ vista: VISTA, radio: 6.4, pasto: '#9BD77A', quindi: [-2.6, 2.1, 1.4] });
+    var e = A.base({ vista: VISTA, radio: 6.4, pasto: '#5FC744', quindi: [-2.6, 2.1, 1.4] });
     var c = new T.Group(); e.three.add(c);
     // Piso de madera con tablas
     var piso = W.cajaRedonda(6, 0.08, 4.2, 0.03, '#D9A36E'); piso.position.set(0, 0.08, -0.9); c.add(piso);
@@ -111,7 +111,7 @@
     /* ---- Paso 1: Conozco mis emociones ---- */
     var caritas = CLAVES.map(function (k, i) {
       var c = O.carita(k); c.userData.k = k;
-      c.position.set(-2.0 + i * 1.0, 0.95 + (i % 2) * 0.12, 1.35); c.lookAt(0, 2.4, 6.2);
+      c.position.set((i - 2) * (innerWidth < innerHeight * 0.8 ? 0.74 : 1.0), 0.95 + (i % 2) * 0.12, 1.35); c.lookAt(0, 2.4, 6.2);
       c.userData.x0 = c.position.x; c.userData.y0 = c.position.y;
       c.scale.setScalar(0.01); e.three.add(c);
       // Flota suave sobre su altura actual (y0 cambia en el paso 2)
@@ -151,7 +151,7 @@
     /* ---- Paso 2: ¿Cómo se siente? ---- */
     // Las caritas bajan a una fila más pequeña, delante de la alfombra
     await Promise.all(caritas.map(function (c, i) {
-      var p1 = new T.Vector3(-1.7 + i * 0.85, 0.6, 2.05);
+      var p1 = new T.Vector3((i - 2) * (innerWidth < innerHeight * 0.8 ? 0.66 : 0.85), 0.6, 2.05);
       c.userData.quieto = true;
       var p0 = c.position.clone();
       return M.animar(0.7, function (q) { c.position.lerpVectors(p0, p1, q); c.position.y += Math.sin(q * Math.PI) * 0.3; c.scale.setScalar(1 - q * 0.25); }, 'suave').then(function () {

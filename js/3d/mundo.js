@@ -82,7 +82,7 @@
       side: T.BackSide, depthWrite: false,
       uniforms: { a: { value: new T.Color(arriba || '#5DB8F5') }, b: { value: new T.Color(abajo || '#FFE9C9') } },
       vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-      fragmentShader: 'uniform vec3 a; uniform vec3 b; varying vec3 vP; void main(){ float h = clamp(vP.y*1.4+0.15,0.0,1.0); gl_FragColor = vec4(mix(b,a,pow(h,0.8)),1.0); }'
+      fragmentShader: 'uniform vec3 a; uniform vec3 b; varying vec3 vP; void main(){ float h = clamp(vP.y*1.6+0.08,0.0,1.0); gl_FragColor = linearToOutputTexel(vec4(mix(b,a,pow(h,0.6)),1.0)); }'
     });
     var s = new T.Mesh(new T.SphereGeometry(180, 32, 16), mat);
     esc.three.add(s);
@@ -99,9 +99,10 @@
   /* ---------------- Luces cálidas ---------------- */
   W.luces = function (esc, o) {
     o = o || {};
-    var hemi = new T.HemisphereLight(o.cieloLuz || '#D8F0FF', o.sueloLuz || '#C9A47A', o.hemi || 0.95);
+    // Luz de cielo + sol cálido, sin sobreexponer (colores vivos, sombras suaves)
+    var hemi = new T.HemisphereLight(o.cieloLuz || '#CDEBFF', o.sueloLuz || '#8A7A4A', o.hemi || 0.62);
     esc.three.add(hemi);
-    var sol = new T.DirectionalLight(o.solColor || '#FFE2B8', o.sol || 1.55);
+    var sol = new T.DirectionalLight(o.solColor || '#FFE4BC', o.sol || 1.3);
     sol.position.set(o.x || -6, o.y || 11, o.z || 7);
     sol.castShadow = PW.M3.sombrasActivas();
     var tam = o.alcance || 9;
@@ -111,7 +112,7 @@
     sol.shadow.bias = -0.0008; sol.shadow.normalBias = 0.02;
     sol.shadow.radius = 4;
     esc.three.add(sol);
-    var relleno = new T.DirectionalLight('#B9D7FF', 0.35);
+    var relleno = new T.DirectionalLight('#B9D7FF', 0.28);
     relleno.position.set(6, 4, -5);
     esc.three.add(relleno);
     esc.sol = sol; esc.hemi = hemi;
@@ -125,14 +126,14 @@
   /* ---------------- Suelo tipo diorama ---------------- */
   W.diorama = function (esc, radio, colorPasto, colorTierra) {
     var g = new T.Group();
-    var base = W.malla(new T.CylinderGeometry(radio, radio * 0.94, 0.7, 64), W.mat(colorTierra || '#B88A5E'), null, [0, -0.35, 0]);
-    var pasto = W.malla(new T.CylinderGeometry(radio + 0.05, radio + 0.05, 0.12, 64), W.mat(colorPasto || '#8BD26A', { r: 0.9 }), null, [0, 0, 0]);
+    var base = W.malla(new T.CylinderGeometry(radio, radio * 0.94, 0.7, 64), W.mat(colorTierra || '#A86F45'), null, [0, -0.35, 0]);
+    var pasto = W.malla(new T.CylinderGeometry(radio + 0.05, radio + 0.05, 0.12, 64), W.mat(colorPasto || '#5FC744', { r: 0.9 }), null, [0, 0, 0]);
     pasto.receiveShadow = true;
-    var borde = W.malla(new T.TorusGeometry(radio + 0.02, 0.08, 10, 64), W.mat(colorPasto || '#8BD26A', { r: 0.9 }), null, [0, 0.03, 0]);
+    var borde = W.malla(new T.TorusGeometry(radio + 0.02, 0.08, 10, 64), W.mat(colorPasto || '#5FC744', { r: 0.9 }), null, [0, 0.03, 0]);
     borde.rotation.x = Math.PI / 2;
     g.add(base, pasto, borde);
     // Suelo lejano para que no se vea el vacío
-    var lejos = W.malla(new T.CircleGeometry(150, 48), W.mat('#A9D98E', { r: 1 }), null, [0, -0.9, 0], false);
+    var lejos = W.malla(new T.CircleGeometry(150, 48), W.mat('#58B847', { r: 1 }), null, [0, -0.9, 0], false);
     lejos.rotation.x = -Math.PI / 2; lejos.receiveShadow = false;
     g.add(lejos);
     esc.three.add(g);
@@ -162,7 +163,7 @@
 
   /* ---------------- Montañas andinas y volcán ---------------- */
   W.montanas = function (esc, radio) {
-    var g = new T.Group(), cols = ['#9CC7A4', '#86B992', '#B3D6BB', '#7FAE8A'];
+    var g = new T.Group(), cols = ['#4DB06A', '#3A9B5A', '#62C27A', '#2F8C55'];
     for (var i = 0; i < 16; i++) {
       var a = i / 16 * Math.PI * 2 + 0.2, r = (radio || 34) + (i % 3) * 5, h = 6 + (i * 7 % 5) * 2;
       var m = W.cono(cols[i % 4], 5 + (i % 4), h, [Math.cos(a) * r, h / 2 - 1, Math.sin(a) * r], { r: 1, d: 7 });
@@ -171,7 +172,7 @@
     }
     // Volcán nevado (tipo Cotopaxi) al fondo
     var v = new T.Group();
-    var cono = W.cono('#9A86B8', 11, 16, [0, 7, 0], { r: 1, d: 24 }); cono.castShadow = false;
+    var cono = W.cono('#7E62B8', 11, 16, [0, 7, 0], { r: 1, d: 24 }); cono.castShadow = false;
     var nieve = W.cono('#FFFFFF', 4.3, 6.3, [0, 12.2, 0], { r: 0.8, d: 24 }); nieve.castShadow = false;
     var vapor = W.esfera('#FFFFFF', [2.2, 0.9, 1.6], [0, 16, 0], { r: 1, t: 0.7 }); vapor.castShadow = false;
     v.add(cono, nieve, vapor);
@@ -187,8 +188,8 @@
     var g = new T.Group();
     var tronco = W.cil('#8A5A3C', 0.12, 1, [0, 0.5, 0]);
     g.add(tronco);
-    var verde = tipo === 'oscuro' ? '#3F9C64' : tipo === 'eucalipto' ? '#7DAE8E' : '#5DBF6E';
-    var claro = tipo === 'oscuro' ? '#5BB57A' : tipo === 'eucalipto' ? '#9CC7A8' : '#8EDB7A';
+    var verde = tipo === 'oscuro' ? '#1F9A4A' : tipo === 'eucalipto' ? '#3FA06E' : '#35B84A';
+    var claro = tipo === 'oscuro' ? '#3DBA5E' : tipo === 'eucalipto' ? '#66C08E' : '#7BDB4C';
     if (tipo === 'eucalipto') {
       g.add(W.esfera(verde, [0.45, 1.1, 0.45], [0, 1.7, 0]));
       g.add(W.esfera(claro, [0.3, 0.7, 0.3], [0.1, 2.1, 0.1]));
@@ -207,7 +208,7 @@
     esc.al(function (t) { grupos.forEach(function (g) { g.rotation.z = Math.sin(t * 0.9 + g.userData.fase) * 0.025; }); });
   };
   W.arbusto = function (x, z, s, color) {
-    var g = new T.Group(), c = color || '#57B86B';
+    var g = new T.Group(), c = color || '#36B04E';
     g.add(W.esfera(c, 0.32, [0, 0.2, 0]), W.esfera(c, 0.25, [0.25, 0.15, 0.05]), W.esfera(c, 0.24, [-0.22, 0.14, 0.08]));
     g.position.set(x, 0, z); g.scale.setScalar(s || 1);
     return g;
@@ -325,6 +326,64 @@
     var s = new T.Sprite(new T.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
     s.scale.setScalar(tam || 0.4);
     return s;
+  };
+
+  /** Parte un texto en líneas que quepan en "ancho" píxeles. */
+  function partir(x, texto, ancho) {
+    var pal = texto.split(' '), lineas = [], l = '';
+    pal.forEach(function (p) { var prueba = l ? l + ' ' + p : p; if (x.measureText(prueba).width > ancho && l) { lineas.push(l); l = p; } else l = prueba; });
+    if (l) lineas.push(l);
+    return lineas;
+  }
+  function rectRedondo(x, a, b, w, h, r) {
+    x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath();
+  }
+  var FUENTE = 'Fredoka, "Arial Rounded MT Bold", Arial, sans-serif';
+  /**
+   * Cinta con el área (pequeña) y el título divertido (grande), para los
+   * botones del inicio. Devuelve un Sprite (siempre mira a la cámara).
+   */
+  W.etiqueta = function (area, titulo, color) {
+    var c = document.createElement('canvas'), x = c.getContext('2d'), Wc = 512, Hc = 300;
+    c.width = Wc; c.height = Hc;
+    // El título entra completo en 2 líneas (si no cabe, la letra se achica)
+    var tam = 58, lt;
+    do { x.font = '700 ' + tam + 'px ' + FUENTE; lt = partir(x, titulo, Wc - 50); tam -= 4; } while (lt.length > 2 && tam > 30);
+    tam += 4;
+    var alto = 62 + lt.length * 62 + 26;
+    var y0 = (Hc - alto) / 2;
+    rectRedondo(x, 8, y0, Wc - 16, alto, 40);
+    x.fillStyle = '#FFFFFF'; x.fill();
+    x.lineWidth = 9; x.strokeStyle = color || '#3D2C4E'; x.stroke();
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.font = '600 34px ' + FUENTE; x.fillStyle = color || '#3D2C4E';
+    x.fillText(area, Wc / 2, y0 + 40);
+    x.font = '700 ' + tam + 'px ' + FUENTE; x.lineWidth = 8; x.strokeStyle = '#3D2C4E'; x.lineJoin = 'round';
+    lt.forEach(function (l, i) { var yy = y0 + 104 + i * 62; x.fillStyle = '#3D2C4E'; x.fillText(l, Wc / 2, yy + 3); x.fillStyle = color || '#FFD23F'; x.strokeText(l, Wc / 2, yy); x.fillText(l, Wc / 2, yy); });
+    var tex = new T.CanvasTexture(c); tex.encoding = T.sRGBEncoding; tex.anisotropy = 4;
+    // Con depthTest: lo que está delante (un visitante, Quindi) se ve encima de la cinta.
+    // Antes (depthTest false) la cinta se dibujaba sobre todo y tapaba a los personajes.
+    var s = new T.Sprite(new T.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: true }));
+    s.renderOrder = 5;
+    s.scale.set(1.6, 1.6 * Hc / Wc, 1);
+    s.userData.sinBrillo = true;
+    return s;
+  };
+  /** Letrero de madera con un texto (por ejemplo "Mi plantita de Ana"). */
+  W.letrero = function (texto) {
+    var g = new T.Group();
+    var c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 512; c.height = 192;
+    rectRedondo(x, 6, 6, 500, 180, 36); x.fillStyle = '#C98A4B'; x.fill(); x.lineWidth = 10; x.strokeStyle = '#6E4424'; x.stroke();
+    x.strokeStyle = 'rgba(110,68,36,.35)'; x.lineWidth = 4; [60, 110, 150].forEach(function (yy) { x.beginPath(); x.moveTo(30, yy); x.lineTo(482, yy); x.stroke(); });
+    x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '700 60px ' + FUENTE;
+    var ls = partir(x, texto, 460).slice(0, 2);
+    if (ls.length > 1) x.font = '700 50px ' + FUENTE;
+    ls.forEach(function (l, i) { var yy = 96 + (i - (ls.length - 1) / 2) * 56; x.lineWidth = 8; x.strokeStyle = '#5A3518'; x.strokeText(l, 256, yy); x.fillStyle = '#FFF6DC'; x.fillText(l, 256, yy); });
+    var tex = new T.CanvasTexture(c); tex.encoding = T.sRGBEncoding;
+    var tabla = new T.Mesh(new T.PlaneGeometry(1.0, 0.375), new T.MeshStandardMaterial({ map: tex, roughness: 0.8, side: T.DoubleSide }));
+    tabla.position.y = 0.62; tabla.castShadow = true;
+    g.add(tabla, W.cil('#8A5A3C', 0.03, 0.62, [0, 0.31, -0.02]));
+    return g;
   };
 
   /* ---------------- Mi plantita (6 etapas, 4 especies) ---------------- */

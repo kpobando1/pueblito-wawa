@@ -12,12 +12,25 @@
 
   var CAT = { cascara: 'org', hoja: 'org', manzana: 'org', huevo: 'org', zanahoria: 'org', naranja: 'org', botella: 'rec', papel: 'rec', lata: 'rec', carton: 'rec' };
   var NOMBRES = { cascara: '¡Cáscara de plátano!', hoja: '¡Una hoja seca!', manzana: '¡Manzana mordida!', huevo: '¡Cáscara de huevo!', zanahoria: '¡Restos de zanahoria!', naranja: '¡Cáscara de naranja!', botella: '¡Una botella!', papel: '¡Papel!', lata: '¡Una lata!', carton: '¡Cartón!' };
-  var SETS = [['cascara', 'hoja', 'botella', 'papel', 'lata', 'manzana'], ['huevo', 'botella', 'hoja', 'carton', 'zanahoria', 'lata'], ['papel', 'naranja', 'lata', 'manzana', 'carton', 'hoja']];
+  /* Por qué va en ese tacho (frases cortas, máx. 8 palabras) */
+  var PORQUE = {
+    cascara: 'La cáscara se vuelve abono para las plantas.',
+    hoja: 'La hoja seca alimenta la tierra.',
+    manzana: 'La manzana se vuelve abono para la tierra.',
+    huevo: 'La cáscara de huevo nutre la tierra.',
+    zanahoria: 'La zanahoria se vuelve abono.',
+    naranja: 'La cáscara de naranja se vuelve abono.',
+    botella: 'La botella se recicla, se usa otra vez.',
+    papel: 'El papel reciclado vuelve a ser papel.',
+    lata: 'La lata se recicla para hacer cosas nuevas.',
+    carton: 'El cartón se recicla para hacer cajas nuevas.'
+  };
+  var SETS =[['cascara', 'hoja', 'botella', 'papel', 'lata', 'manzana'], ['huevo', 'botella', 'hoja', 'carton', 'zanahoria', 'lata'], ['papel', 'naranja', 'lata', 'manzana', 'carton', 'hoja']];
   var SEMILLAS = [{ esp: 0, nombre: 'maíz' }, { esp: 1, nombre: 'fréjol' }, { esp: 2, nombre: 'girasol' }];
   var VISTA = { pos: [0, 2.8, 6.2], obj: [0, 0.6, 0.4], min: 3, max: 9 };
 
   function crear() {
-    var e = A.base({ vista: VISTA, radio: 6.6, pasto: '#93D46F', quindi: [-2.6, 2.1, 1.5] });
+    var e = A.base({ vista: VISTA, radio: 6.6, pasto: '#56C23E', quindi: [-2.6, 2.1, 1.5] });
     // Surcos de tierra
     for (var i = 0; i < 4; i++) {
       var s = W.cajaRedonda(4.2, 0.18, 0.38, 0.09, '#8A5D3B'); s.position.set(0, 0.12, -2.4 + i * 0.55); e.three.add(s);
@@ -53,13 +66,17 @@
     await juana('¡Ayúdame a limpiar el huerto!');
 
     /* ---- Paso 1: Limpiemos el huerto ---- */
-    var verde = O.tacho('#2FB36B', 'hoja'), azul = O.tacho('#1E9FD8', 'botella');
-    verde.position.set(-1.9, 0.08, 0.2); azul.position.set(1.4, 0.08, 0.2);
+    var verde = O.tacho('#22A85A', 'hoja'), azul = O.tacho('#1E6FD8', 'reciclaje');
+    verde.position.set(-1.6, 0.08, 0.1); azul.position.set(1.3, 0.08, 0.1);
+    verde.rotation.y = 0.15; azul.rotation.y = -0.15;
     e.three.add(verde, azul);
+    // Mama Juana se hace a un lado para no tapar los tachos
+    ju.caminarA(innerWidth < innerHeight * 0.8 ? new T.Vector3(2.35, 0.08, -0.7) : new T.Vector3(2.9, 0.08, 0.6), 0.8).then(function () { ju.mirarA(0, 3); });
     var res = SETS[ctx.variante].map(function (k, i) {
       var o = O.residuo(k); o.userData.k = k;
-      o.position.set(-2.2 + i * 0.85, 0.3, 1.6 + (i % 2) * 0.35); o.scale.setScalar(1.6);
-      o.rotation.y = i * 0.7;
+      var sep = innerWidth < innerHeight * 0.8 ? 0.74 : 0.9;
+      o.position.set((i - 2.5) * sep, 0.28, 1.75 + (i % 2) * 0.3); o.scale.setScalar(2.0);
+      o.rotation.y = (i % 2 ? -0.25 : 0.25);
       e.three.add(o); A.flotar(e, o, 0.04);
       return o;
     });
@@ -72,19 +89,28 @@
       res.forEach(function (o) {
         A.arrastrable(s, o, {
           destinos: [{ obj: verde, radio: 0.9, cat: 'org' }, { obj: azul, radio: 0.9, cat: 'rec' }],
-          alTomar: function () { juanaYa(NOMBRES[o.userData.k], { opcional: true, suave: true }); },
+          // Al tomarlo, Mama Juana dice qué es
+          alTomar: function () { juanaYa(NOMBRES[o.userData.k], { interrumpir: true, suave: 'quieta' }); },
           acepta: function (d) { return CAT[o.userData.k] === d.cat; },
           alColocar: function (d) {
+            var k = o.userData.k;
             o.userData.quieto = true;
-            A.encajar(o, d.obj, [0, 1.0, 0], 0.9).then(function () {
-              M.animar(0.35, function (k) { o.position.y -= 0.03; o.scale.multiplyScalar(0.9); }).then(function () { o.visible = false; });
+            A.encajar(o, d.obj, [0, 1.1, 0], 1.2).then(function () {
+              M.animar(0.35, function (q) { o.position.y -= 0.03; o.scale.multiplyScalar(0.9); }).then(function () { o.visible = false; });
               A.rebotar(d.obj);
             });
             n++; ju.celebrar();
-            juanaYa(d.cat === 'org' ? '¡Orgánico! Abona la tierra.' : '¡Reciclable! Se usa otra vez.', { suave: true });
+            // ...y al soltarlo bien, explica POR QUÉ va ahí
+            juanaYa([d.cat === 'org' ? '¡Orgánico! Abona la tierra.' : '¡Reciclable! Se usa otra vez.', PORQUE[k]], { interrumpir: true, suave: 'quieta' });
             if (n === res.length) PW.voz.esperarSilencio().then(fin);
           },
-          alFallar: function () { juanaYa('Mmm... ese va en el otro.', { opcional: true, suave: true }); }
+          // Si se equivoca, explica con cariño por qué va en el otro tacho
+          alFallar: function () {
+            var k = o.userData.k, org = CAT[k] === 'org';
+            juanaYa(['Mmm... ese va en el otro.', PORQUE[k], org ? 'Va al tacho verde.' : 'Va al tacho azul.'], { interrumpir: true, suave: 'quieta' });
+            M.guiar(org ? verde : azul, true);
+            setTimeout(function () { M.guiar(org ? verde : azul, false); }, 3500);
+          }
         });
       });
     });
@@ -192,7 +218,7 @@
       pl.sembrada = true; pl.especie = semilla.esp; pl.etapa = 1;
       PW.progreso.estado.hoy.plantaVista = true;
       PW.progreso.guardar();
-      await juana('¡Es tu plantita!');
+      await juana(PW.nombre() ? '¡Es la plantita de ' + PW.nombre() + '!' : '¡Es tu plantita!');
       await s.voz('Crecerá un poquito cada día.');
     } else await juana('¡Qué bien cuidas las plantas!');
     ctx.terminar();

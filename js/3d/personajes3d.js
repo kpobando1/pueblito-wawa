@@ -189,6 +189,7 @@
     var resp = Math.sin(t * 2.1 + f);
     this.cuerpo.scale.set(1 - resp * 0.008, 1 + resp * 0.016, 1 - resp * 0.008);
     this.cuerpo.rotation.z = Math.sin(t * 0.8 + f) * 0.025;
+    this.cuerpo.rotation.x = 0;
     this.cuerpo.position.y = 0;
     // Parpadeo natural
     this.proxParpadeo -= dt;
@@ -251,14 +252,25 @@
     var bz = [0.14, 0.14], bx = [0, 0], pz = [0, 0], px = [0, 0];
     var sw = Math.sin(t * 1.3 + f) * 0.05;
     if (this.habla && !ac) { bz[1] = 0.35 + Math.sin(t * 5) * 0.2; bx[1] = -0.5; }
+    var punta = 0; // ponerse de puntitas (árbol)
     switch (ac) {
-      case 'sacudir-brazos': bz = [0.7 + Math.sin(t * 18 * v) * 0.5, 0.7 + Math.sin(t * 18 * v + 1.5) * 0.5]; bx = [Math.sin(t * 22 * v) * 0.3, Math.cos(t * 22 * v) * 0.3]; this.cuerpo.position.y = Math.abs(Math.sin(t * 9 * v)) * 0.02; break;
-      case 'sacudir-piernas': px = [Math.sin(t * 16 * v) * 0.35, -Math.sin(t * 16 * v) * 0.35]; pz = [0.1, 0.1]; bz = [0.5, 0.5]; this.cuerpo.position.y = Math.abs(Math.sin(t * 16 * v)) * 0.03; break;
+      case 'sacudir-brazos': bz = [1.1 + Math.sin(t * 18 * v) * 0.8, 1.1 + Math.sin(t * 18 * v + 1.5) * 0.8]; bx = [Math.sin(t * 22 * v) * 0.5, Math.cos(t * 22 * v) * 0.5]; this.cuerpo.position.y = Math.abs(Math.sin(t * 9 * v)) * 0.03; this.cuerpo.rotation.z = Math.sin(t * 9 * v) * 0.08; break;
+      case 'sacudir-piernas':
+        // una pierna arriba sacudiéndose, luego la otra
+        var lado = Math.sin(t * 1.6) > 0 ? 0 : 1, sac = Math.sin(t * 28 * v) * 0.28;
+        px = lado === 0 ? [-0.75 + sac, 0] : [0, -0.75 + sac]; pz = [0.08, 0.08]; bz = [0.9, 0.9];
+        this.cuerpo.rotation.z = (lado === 0 ? 1 : -1) * 0.06; this.cuerpo.position.y = 0.02; break;
       case 'marchar': case 'caminar':
-        var w = Math.sin(t * (ac === 'caminar' ? 9 : 6) * v), amp = ac === 'caminar' ? 0.5 : 0.9;
-        px = [-Math.max(0, w) * amp, -Math.max(0, -w) * amp]; bx = [w * 0.6, -w * 0.6];
-        this.cuerpo.position.y = Math.abs(w) * 0.03; break;
+        var w = Math.sin(t * (ac === 'caminar' ? 9 : 6) * v), amp = ac === 'caminar' ? 0.5 : 1.35;
+        px = [-Math.max(0, w) * amp, -Math.max(0, -w) * amp]; bx = [w * (ac === 'caminar' ? 0.6 : 1.1), -w * (ac === 'caminar' ? 0.6 : 1.1)];
+        this.cuerpo.position.y = Math.abs(w) * (ac === 'caminar' ? 0.03 : 0.07); break;
       case 'estirar': var e = (Math.sin(t * 1.6 * v) + 1) / 2; bz = [0.3 + e * 2.6, 0.3 + e * 2.6]; this.cuerpo.scale.y *= 1 + e * 0.06; break;
+      case 'arbol': case 'arbol-alto':
+        var al = ac === 'arbol-alto' ? 1 : 0.6;
+        bz = [2.95, 2.95]; punta = 0.04 + al * 0.05 + Math.sin(t * 2) * 0.015;
+        this.cuerpo.scale.y *= 1 + al * 0.08; this.cuerpo.rotation.z = Math.sin(t * 1.3) * 0.03; break;
+      case 'respirar': var rp = (Math.sin(t * 1.4) + 1) / 2; bz = [0.25 + rp * 2.5, 0.25 + rp * 2.5]; this.cuerpo.scale.y *= 1 + rp * 0.04; break;
+      case 'agachar-lento': var ag = (Math.sin(t * 1.2) + 1) / 2; this.cuerpo.scale.y *= 0.78 + ag * 0.12; this.cuerpo.rotation.x = 0.28 - ag * 0.1; bz = [0.35, 0.35]; bx = [-0.4, -0.4]; break;
       case 'viento': bz = [2.7, 2.7]; this.cuerpo.rotation.z = Math.sin(t * 1.6 * v) * 0.2; break;
       case 'girar': bz = [1.4, 1.4]; this.salto.rotation.y += dt * 3.2 * v * (this.reves ? -1 : 1); break;
       case 'saltar': if (this.tSalto < 0) this.saltar(0.3); bz = this.tSalto > 0.1 ? [2.4, 2.4] : [0.5, 0.5]; break;
@@ -273,6 +285,7 @@
       case 'esperar': bx = [0.25, 0.25]; bz = [0.05, 0.05]; this.cuerpo.rotation.z = Math.sin(t * 1.2) * 0.05; break;
       case 'agachar': this.cuerpo.scale.y *= 0.8 + Math.abs(Math.sin(t * 2)) * 0.15; bz = [0.6, 0.6]; break;
     }
+    if (this.tSalto < 0) this.salto.position.y += (punta - this.salto.position.y) * Math.min(1, dt * 8);
     for (var i = 0; i < 2; i++) {
       var s = i === 0 ? -1 : 1;
       A[i].rotation.z = s * (bz[i] + sw);
@@ -293,8 +306,8 @@
   };
   /** Objeto para la opción "ancla" de PW.voz.hablar: así voz.js anima a este personaje. */
   Actor.prototype.ancla = function (suave) {
-    var self = this, k = suave ? '_anclaSuave' : '_ancla';
-    if (!this[k]) this[k] = { actor: self, classList: { contains: function () { return true; }, toggle: function (c, si) { PW.M3.hablaActor(self, !!si, { suave: !!suave }); } } };
+    var self = this, k = suave === 'quieta' ? '_anclaQuieta' : suave ? '_anclaSuave' : '_ancla';
+    if (!this[k]) this[k] = { actor: self, classList: { contains: function () { return true; }, toggle: function (c, si) { PW.M3.hablaActor(self, !!si, { suave: !!suave, quieta: suave === 'quieta' }); } } };
     return this[k];
   };
 
@@ -505,7 +518,70 @@
     a.casa = new T.Vector3();   // dónde flota normalmente
     a.mirarCam = true;
     var cam = function () { return PW.M3.camara(); };
-    var tmp = new T.Vector3(), adelante = new T.Vector3(), der = new T.Vector3(), arriba = new T.Vector3();
+    var tmp = new T.Vector3(), adelante = new T.Vector3(), v2 = new T.Vector3();
+    /* Esquinas posibles (en coordenadas de pantalla -1..1): abajo-izq, abajo-der, izq, der */
+    var ESQUINAS = [[-0.8, -0.6], [0.8, -0.55], [-0.82, 0.12], [0.82, 0.12]];
+    a.esquina = 0; a.tEsquina = 0; a.escalaCasa = null;
+    function ajustarEsquinas() {
+      var W_ = window.innerWidth, H_ = window.innerHeight, r = Math.min(140, H_ * 0.17, W_ * 0.26) * 0.55 + 14;
+      var mx = Math.max(0.3, 1 - 2 * r / W_), my = Math.max(0.3, 1 - 2 * (r + 8) / H_);
+      ESQUINAS[0][0] = ESQUINAS[2][0] = -mx; ESQUINAS[1][0] = ESQUINAS[3][0] = mx;
+      ESQUINAS[0][1] = -my; ESQUINAS[1][1] = -my + 2 * 70 / H_; // un poco más arriba: ahí está el botón del adulto
+      ESQUINAS[2][1] = ESQUINAS[3][1] = W_ < H_ ? -0.05 : 0.12;
+    }
+    /** Lo que Quindi no debe tapar: opciones tocables, personajes y botones HTML. */
+    /* Radio aproximado en píxeles de un objeto (para no tapar los grandes, como el hoyo) */
+    var caja = new T.Box3(), esfera = new T.Sphere();
+    function radioPantalla(o) {
+      if (o.userData._radio == null) {
+        caja.setFromObject(o); caja.getBoundingSphere(esfera);
+        o.getWorldScale(v2); o.userData._radio = isFinite(esfera.radius) ? esfera.radius / Math.max(0.01, v2.x) : 0.3;
+      }
+      var c = cam(); o.getWorldPosition(v2); o.getWorldScale(tmp);
+      var r = o.userData._radio * tmp.x, d = Math.max(0.5, v2.distanceTo(c.position));
+      var px = r / (d * Math.tan(c.fov * Math.PI / 360)) * window.innerHeight / 2;
+      return Math.max(60, Math.min(px * 0.85, window.innerHeight * 0.35));
+    }
+    function obstaculos() {
+      var e = PW.M3.escena(), lista = [];
+      if (!e) return lista;
+      // También recuerda las opciones que ya fueron tocables y siguen a la vista (entre pasos)
+      e._recuerda = e._recuerda || [];
+      e.tocables.forEach(function (o) { if (e._recuerda.indexOf(o) < 0) e._recuerda.push(o); });
+      e._recuerda.forEach(function (o) {
+        if (o === a.grupo) return;
+        var p = o, vis = true, enEscena = false;
+        while (p && p !== a.grupo) { if (!p.visible) vis = false; if (p === e.three) enEscena = true; p = p.parent; }
+        if (p === a.grupo || !vis || !enEscena) return;
+        var s = PW.M3.aPantalla(o); lista.push([s.x, s.y, radioPantalla(o)]);
+      });
+      Object.keys(e.actores).forEach(function (k) {
+        var ac = e.actores[k]; if (!ac || ac === a || !ac.grupo.visible || !ac.grupo.parent) return;
+        var s1 = PW.M3.aPantalla(ac.puntoFoco()); lista.push([s1.x, s1.y, 60]);
+        ac.grupo.getWorldPosition(v2); var s2 = PW.M3.aPantalla(v2); lista.push([s2.x, s2.y, 50]);
+        lista.push([(s1.x + s2.x) / 2, (s1.y + s2.y) / 2, 50]);
+      });
+      if (e.evitar) e.evitar.forEach(function (o) { if (o.visible !== false) { var s = PW.M3.aPantalla(o); lista.push([s.x, s.y, radioPantalla(o)]); } });
+      Array.prototype.forEach.call(document.querySelectorAll('#capa-ui > *, .btn-descansar.visible, #btn-adulto, #barra.visible .btn-barra, #candado.visible, #capa-entrada.visible .evitar-quindi, #capa-modal.visible .tarjeta'), function (el) {
+        var r = el.getBoundingClientRect(); if (!r.width) return;
+        lista.push([r.left + r.width / 2, r.top + r.height / 2, Math.max(r.width, r.height) / 2]);
+      });
+      return lista;
+    }
+    function puntaje(i, obs) {
+      var W_ = window.innerWidth, H_ = window.innerHeight, x = (ESQUINAS[i][0] + 1) / 2 * W_, y = (1 - ESQUINAS[i][1]) / 2 * H_, m = 1e9;
+      obs.forEach(function (o) { m = Math.min(m, Math.hypot(o[0] - x, o[1] - y) - o[2]); });
+      return m;
+    }
+    /* Para pruebas: puntaje de cada esquina y la elegida */
+    a._esquinas = function () { ajustarEsquinas(); var o = obstaculos(); return ESQUINAS.map(function (_, i) { return Math.round(puntaje(i, o)); }).concat([a.esquina]); };
+    function elegirEsquina() {
+      ajustarEsquinas();
+      var obs = obstaculos(), actual = puntaje(a.esquina, obs), mejor = a.esquina, mp = actual;
+      for (var i = 0; i < ESQUINAS.length; i++) { var p = puntaje(i, obs) - i * 4; if (p > mp) { mp = p; mejor = i; } }
+      // solo cambia si de verdad mejora (no salta de un lado a otro)
+      if (mejor !== a.esquina && (actual < 90 || mp > actual + 60)) a.esquina = mejor;
+    }
     a.extra = function (t, dt) {
       // Aleteo rapidísimo
       var dorm = a.modo === 'dormir';
@@ -523,20 +599,33 @@
       a.patas.visible = dorm;
       // Posición según el modo
       var g = a.grupo, c = cam();
-      if (a.modo === 'flotar') {
-        tmp.copy(a.casa); tmp.y += Math.sin(t * 2.2) * 0.08;
+      if (a.modo === 'flotar' || dorm) {
+        tmp.copy(a.casa); if (!dorm) tmp.y += Math.sin(t * 2.2) * 0.08;
         g.position.lerp(tmp, Math.min(1, dt * 3));
       } else if (a.modo === 'frente' && c) {
-        // vuela hacia la cámara y se queda en primer plano mientras habla
+        // Vuela al primer plano, pero a un COSTADO y pequeño: elige la esquina
+        // de la pantalla más lejos de las opciones, personajes y botones.
+        a.tEsquina -= dt;
+        if (a.tEsquina <= 0) { a.tEsquina = 0.35; elegirEsquina(); }
+        var ne = ESQUINAS[a.esquina], dist = 2.2;
         c.getWorldDirection(adelante);
-        der.crossVectors(adelante, c.up).normalize();
-        arriba.crossVectors(der, adelante).normalize();
-        var vertical = window.innerWidth < window.innerHeight;
-        tmp.copy(c.position).addScaledVector(adelante, vertical ? 2.4 : 2.1)
-          .addScaledVector(der, vertical ? -0.25 : -0.62).addScaledVector(arriba, vertical ? -0.55 : -0.3);
-        tmp.y += Math.sin(t * 2.4) * 0.04;
+        tmp.set(ne[0], ne[1], 0.5).unproject(c).sub(c.position).normalize();
+        var cos = Math.max(0.3, tmp.dot(adelante));
+        tmp.multiplyScalar(dist / cos).add(c.position);
+        tmp.y += Math.sin(t * 2.4) * 0.02;
         if (g.parent) g.parent.worldToLocal(tmp);
-        g.position.lerp(tmp, Math.min(1, dt * 4));
+        g.position.lerp(tmp, Math.min(1, dt * 5));
+        // Tamaño en pantalla: ~17 % del alto (máx. 140 px)
+        var altoVisible = 2 * dist * Math.tan(c.fov * Math.PI / 360);
+        var px = Math.min(140, window.innerHeight * 0.17, window.innerWidth * 0.26);
+        var esc = (px / window.innerHeight) * altoVisible / 0.8;
+        var ee = g.scale.x + (esc - g.scale.x) * Math.min(1, dt * 6);
+        g.scale.setScalar(ee);
+      }
+      if (a.modo !== 'frente' && a.escalaCasa != null) {
+        var e2 = g.scale.x + (a.escalaCasa - g.scale.x) * Math.min(1, dt * 5);
+        g.scale.setScalar(e2);
+        if (Math.abs(e2 - a.escalaCasa) < 0.002) { g.scale.setScalar(a.escalaCasa); a.escalaCasa = null; }
       }
       if (a.mirarCam && c && !dorm) {
         tmp.copy(c.position); if (g.parent) g.parent.worldToLocal(tmp);
@@ -562,12 +651,21 @@
     /** Pasa al primer plano (vuela hacia la cámara) o vuelve a su lugar. */
     a.primerPlano = function (si) {
       if (a.modo === 'dormir') return;
-      if (si) { if (a.modo !== 'frente') PW.audio.tocar('aleteo'); a.modo = 'frente'; }
-      else if (a.modo === 'frente') a.modo = 'flotar';
+      if (si) {
+        if (a.modo !== 'frente') {
+          PW.audio.tocar('aleteo');
+          a.escalaGuardada = a.escalaCasa != null ? a.escalaCasa : a.grupo.scale.x;
+          a.escalaCasa = null; a.tEsquina = 0;
+          ajustarEsquinas(); var obs = obstaculos(), mp = -1e9;
+          for (var i = 0; i < ESQUINAS.length; i++) { var p = puntaje(i, obs) - i * 4; if (p > mp) { mp = p; a.esquina = i; } }
+        }
+        a.modo = 'frente';
+      } else if (a.modo === 'frente') { a.modo = 'flotar'; a.escalaCasa = a.escalaGuardada || 1; }
     };
     /** Vuela a un punto (local de la escena) con un arco. */
     a.volarA = function (destino, dur) {
       var p0 = a.grupo.position.clone(), p1 = destino.clone(), alto = 0.6 + p0.distanceTo(p1) * 0.15;
+      if (a.modo === 'frente') a.escalaCasa = a.escalaGuardada || 1;
       a.modo = 'volando'; PW.audio.tocar('aleteo');
       return PW.M3.animar(dur || 1.2, function (k) {
         a.grupo.position.lerpVectors(p0, p1, k);
@@ -575,6 +673,7 @@
       }, 'suave').then(function () { a.casa.copy(p1); if (a.modo === 'volando') a.modo = 'flotar'; });
     };
     a.dormir = function (si) {
+      if (a.modo === 'frente') a.escalaCasa = a.escalaGuardada || 1;
       a.modo = si ? 'dormir' : 'flotar';
       a.nido.visible = si; a.zzz.visible = si;
       a.expresion(si ? 'dormido' : 'feliz');

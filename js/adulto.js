@@ -71,7 +71,7 @@
       }).join('') + '<p class="nota">Cada actividad tiene 3 variantes de contenido que rotan por día. Duración aproximada: 2 a 4 minutos.</p>';
     }
     if (t === 'cfg') {
-      return '<label class="campo">Nombre del niño o niña (opcional)<input id="cfg-nombre" maxlength="14" value="' + esc(e.nombre) + '" placeholder="Ej.: Sofi"></label>' +
+      return '<label class="campo">Nombre del niño o niña<input id="cfg-nombre" maxlength="14" value="' + esc(e.nombre) + '" placeholder="Ej.: Sofi"></label>' +
         '<label class="campo">Límite diario<select id="cfg-limite">' + [10, 15, 20, 25, 30, 45].map(function (m) { return '<option value="' + m + '"' + (e.config.limite === m ? ' selected' : '') + '>' + m + ' minutos</option>'; }).join('') + '</select></label>' +
         interruptor('cfg-sonido', 'Sonido', e.config.sonido) + interruptor('cfg-voz', 'Voz de Quindi', e.config.voz) + interruptor('cfg-tarde', 'Modo tarde (tonos cálidos, menos brillo)', e.config.tarde) +
         interruptor('cfg-varias', 'Modo prueba: varias actividades por día', e.config.variasPorDia) +
@@ -113,7 +113,8 @@
   function dato(t, v) { return '<div class="dato"><span>' + t + '</span><b>' + v + '</b></div>'; }
 
   var tab = 'act';
-  function abrir() {
+  function abrir(t) {
+    if (typeof t === 'string') tab = t;
     var p = $('#panel-adulto');
     p.innerHTML = '<div class="panel-caja" role="dialog" aria-label="Rincón del adulto"><header><h2>Rincón del adulto</h2><button class="cerrar" id="adulto-cerrar" aria-label="Cerrar">×</button></header>' +
       '<nav class="tabs">' + pestañas().map(function (t) { return '<button data-t="' + t[0] + '" class="' + (t[0] === tab ? 'activa' : '') + '">' + t[1] + '</button>'; }).join('') + '</nav>' +
@@ -133,7 +134,8 @@
     var e = E();
     var n = $('#cfg-nombre');
     if (n) {
-      n.oninput = function () { e.nombre = n.value.trim().slice(0, 14); PW.progreso.guardar(); if (PW.main) PW.main.pintarPlantita(); };
+      n.oninput = function () { e.nombre = n.value.trim().slice(0, 14); PW.progreso.guardar(); };
+      n.onchange = function () { if (PW.main) PW.main.pintarPlantita(); };
       $('#cfg-limite').onchange = function () { e.config.limite = +this.value; PW.progreso.guardar(); };
       $('#cfg-sonido').onchange = function () { e.config.sonido = this.checked; PW.progreso.guardar(); PW.audio.actualizarVolumen(); $('#btn-sonido').innerHTML = PW.icono(e.config.sonido ? 'sonido' : 'silencio'); };
       $('#cfg-voz').onchange = function () { e.config.voz = this.checked; PW.progreso.guardar(); if (!this.checked) PW.voz.callar(); };
@@ -153,22 +155,11 @@
     }
   }
 
-  /* ---------- Ícono discreto: mantener presionado 3 s ---------- */
+  /* ---------- Ícono discreto: mantener presionado 1,5 s (un anillo se llena) ---------- */
   function iniciar() {
     var b = $('#btn-adulto');
-    b.innerHTML = '<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="20" class="anillo-adulto-fondo"/><circle cx="24" cy="24" r="20" class="anillo-adulto"/></svg>' + PW.icono('adulto');
-    var timer = null;
-    function empezar(e) {
-      e.preventDefault();
-      b.classList.add('cargando');
-      timer = setTimeout(function () { b.classList.remove('cargando'); abrir(); }, 3000);
-    }
-    function soltar() { clearTimeout(timer); b.classList.remove('cargando'); }
-    b.addEventListener('pointerdown', empezar);
-    b.addEventListener('pointerup', soltar);
-    b.addEventListener('pointerleave', soltar);
-    b.addEventListener('pointercancel', soltar);
-    b.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    b.innerHTML = PW.ui.anilloSVG() + PW.icono('adulto');
+    PW.ui.mantener(b, 1500, function () { abrir(); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') cerrar(); });
   }
 

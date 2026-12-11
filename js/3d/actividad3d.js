@@ -17,7 +17,7 @@
   A.base = function (o) {
     o = o || {};
     var e = M.nuevaEscena(o.vista);
-    W.cielo(e, o.cieloArriba || '#5DB8F5', o.cieloAbajo || '#FFE9C9');
+    W.cielo(e, o.cieloArriba || '#1E8FF0', o.cieloAbajo || '#9FDCFF');
     W.luces(e, o.luces);
     if (o.diorama !== false) W.diorama(e, o.radio || 6.5, o.pasto, o.tierra);
     if (o.montanas !== false) W.montanas(e, o.radioMontanas || 30);

@@ -22,7 +22,13 @@
     silla: { seguro: true, txt: 'Ir en silla de auto con cinturón.', bien: '¡Sí! El cinturón nos cuida.' },
     correr: { seguro: false, txt: 'Correr solo por la calle.', bien: '¡Cuidado! Siempre con un adulto.' }
   };
-  var VISTA = { pos: [0, 2.7, 6], obj: [0, 0.6, 0.2], min: 3, max: 9 };
+  /* Vistas de cada momento. giro/polar/min limitan la cámara orbital: el niño puede
+     girar un poco, pero nunca ponerse detrás de un objeto grande (semáforo, botón,
+     pulgares) ni tan cerca que ese objeto tape a los personajes o a las opciones. */
+  var VISTA = { pos: [0, 2.7, 6], obj: [0, 0.6, 0.2], min: 4.2, max: 9, giro: 0.55, polar: [0.7, 1.35] };
+  var VISTA_SEMAFORO = { pos: [0.5, 2.2, 5.9], obj: [0.55, 1.15, 1.3], min: 3.8, max: 7, giro: 0.5, polar: [0.95, 1.45] };
+  var VISTA_CRUZAR = { pos: [0.6, 3.1, 5.3], obj: [0, 0.5, 0], min: 4.2, max: 8, giro: 0.45, polar: [0.85, 1.3] };
+  var VISTA_PULGARES = { pos: [0, 3.0, 6.2], obj: [0, 0.7, 0.6], min: 5.5, max: 8.5, giro: 0.4, polar: [1.0, 1.18] };
 
   function crear() {
     var e = A.base({ vista: VISTA, radio: 6.6, quindi: [-2.6, 2.1, 1.6] });
@@ -71,9 +77,12 @@
     await agente('¡Hola! Soy el agente.');
 
     /* ---- Paso 1: Semáforo en movimiento ---- */
-    var grande = O.semaforo(1.4); grande.position.set(-1.1, 0.18, 1.85); grande.scale.setScalar(0.01); e.three.add(grande);
-    M.animar(0.6, function (k) { grande.scale.setScalar(0.01 + 1.24 * k); }, 'rebote');
-    await M.fijarVista({ pos: [0, 1.9, 5.3], obj: [-0.2, 1.1, 1.6], min: 2.5, max: 8 });
+    // El semáforo grande va en la vereda, a la izquierda de Mateo y lejos de la cámara:
+    // antes estaba casi pegado a ella y, al moverse la cámara, quedaba gigante al frente.
+    var grande = O.semaforo(1.4); grande.position.set(-0.7, 0.18, 1.2); grande.scale.setScalar(0.01); e.three.add(grande);
+    M.animar(0.6, function (k) { grande.scale.setScalar(0.01 + 0.99 * k); }, 'rebote');
+    e.evitar = [grande];   // Quindi tampoco se pone delante del semáforo
+    await M.fijarVista(VISTA_SEMAFORO);
     await s.voz(['¡Ponte de pie!', 'Haz lo que dice el semáforo.'], { instruccion: true });
     var sec = SECUENCIAS[ctx.variante];
     for (var i = 0; i < sec.length; i++) {
@@ -84,16 +93,16 @@
       if (c === 'rojo') mt.hacer(null).expresion('sorpresa');
       else if (c === 'verde') mt.hacer('marchar', 1.2).expresion('celebra');
       else mt.hacer('esperar').expresion('pensativo');
-      await agente(FRASE[c], { suave: true });
+      await agente(FRASE[c], { suave: 'quieta' });   // la cámara se queda quieta: el semáforo siempre a la vista
       await s.esperar(2600);
     }
     mt.hacer(null).expresion('feliz'); grande.encender(null);
-    M.animar(0.4, function (k) { grande.scale.setScalar(1.25 * (1 - k) + 0.001); }).then(function () { grande.visible = false; });
+    M.animar(0.4, function (k) { grande.scale.setScalar(1 - k + 0.001); }).then(function () { grande.visible = false; e.evitar = []; });
     mt.caminarA(new T.Vector3(0.25, 0.18, 1.35), 0.8);
     ctx.paso(1);
 
     /* ---- Paso 2: Ayuda a cruzar (3 cruces) ---- */
-    await M.fijarVista({ pos: [0.6, 3.1, 5.3], obj: [0, 0.5, 0], min: 3, max: 9 });
+    await M.fijarVista(VISTA_CRUZAR);
     var mama = P.familiar('mama').en(e, 'mama', -0.25, 0.18, 1.35, Math.PI);
     mt.grupo.rotation.y = Math.PI;
     // Botón 3D "cruzar" con el muñequito verde
@@ -103,8 +112,15 @@
     var vm = W.mat('#FFFFFF', { e: '#FFFFFF', ei: 0.3 });
     boton.add(W.malla(W.geo.esfera(), vm, 0.07, [0, 0.2, 0.1]), W.malla(W.geo.capsula(), vm, [0.1, 0.12, 0.06], [0, 0.02, 0.1]));
     [-1, 1].forEach(function (sg) { var p = W.malla(W.geo.capsula(), vm, [0.055, 0.09, 0.05], [sg * 0.06, -0.18, 0.1]); p.rotation.z = sg * 0.45; boton.add(p); });
-    boton.position.set(2.5, 1.0, 1.9); boton.lookAt(0.6, 2.4, 6); e.three.add(boton);
+    // (en horizontal estaba en x 2.5 y quedaba cortado en el borde derecho de la pantalla)
+    if (innerWidth < innerHeight * 0.8) boton.position.set(1.0, 0.62, 2.6); else boton.position.set(1.75, 0.9, 2.3);
+    boton.lookAt(0.6, 2.4, 6); e.three.add(boton);
     A.flotar(e, boton, 0.05);
+    // El agente se pasa a la vereda de la izquierda (rodeando a la familia):
+    // a la derecha quedaba justo detrás del botón y el botón lo tapaba.
+    ag.caminarA(new T.Vector3(0.9, 0.18, 2.15), 0.7)
+      .then(function () { return ag.caminarA(new T.Vector3(-1.25, 0.18, 1.6), 1.0); })
+      .then(function () { ag.mirarA(0, 1.35); });
     await s.voz(['Ayúdalos a cruzar.', 'Toca cruzar con el verde.'], { instruccion: true });
     var verde = false, cruzando = false, cruces = 0, lado = 1;
     function luz(v) { verde = v; e.peaton.poner(v); e.semaforo.encender(v ? 'rojo' : 'verde'); M.guiar(boton, v); }
@@ -138,10 +154,14 @@
 
     /* ---- Paso 3: ¿Seguro o peligroso? ---- */
     e.trafico = false;
-    await M.fijarVista({ pos: [0, 2.6, 5.6], obj: [0, 0.8, 0.3], min: 3, max: 9 });
+    await M.fijarVista(VISTA_PULGARES);
+    // Los pulgares van abajo, al frente y separados: no tapan al agente ni la situación
+    // (y la vista es un poco más alta para que no se corten en el borde de la pantalla)
     var arriba = O.pulgar(true), abajo = O.pulgar(false);
-    arriba.position.set(-1.9, 1.2, 2.2); abajo.position.set(1.9, 1.2, 2.2);
-    [arriba, abajo].forEach(function (b) { b.lookAt(0, 2.4, 7); b.scale.setScalar(1.15); e.three.add(b); A.flotar(e, b, 0.05); });
+    arriba.position.set(-0.85, 0.55, 2.6); abajo.position.set(0.85, 0.55, 2.6);
+    [arriba, abajo].forEach(function (b) { b.lookAt(0, 3.0, 6.8); b.scale.setScalar(0.95); e.three.add(b); A.flotar(e, b, 0.04); });
+    // El agente se hace a un lado para mirar la situación
+    ag.caminarA(new T.Vector3(innerWidth < innerHeight * 0.8 ? 1.75 : 2.6, 0.18, 0.9), 0.9).then(function () { ag.mirarA(0, 2); });
     var orden = [['cebra', 'pelota', 'silla', 'correr'], ['pelota', 'silla', 'correr', 'cebra'], ['silla', 'correr', 'cebra', 'pelota']][ctx.variante];
     for (var k = 0; k < orden.length; k++) {
       var sit = SITUACION[orden[k]];
@@ -153,7 +173,7 @@
         var r = await A.elegir(s, [arriba, abajo], { pregunta: '¿Es seguro o peligroso?' });
         A.rebotar(r.obj);
         if ((r.i === 0) === sit.seguro) {
-          PW.audio.tocar('chispa'); PW.particulas.confeti(14);
+          PW.audio.tocar('chispa'); M.chispas(r.obj, 14);
           await agente(sit.bien);
           break;
         }
@@ -181,9 +201,11 @@
         fns.push(function (t) { bola.position.x = -0.4 - Math.abs(Math.sin(t)) * 0.4; bola.rotation.z = t * 4; bola.position.y = 0.3 + Math.abs(Math.sin(t * 3)) * 0.15; auto.position.x = -4 + ((t * 0.6) % 2.2); });
       } else if (id === 'silla') {
         var a = ponerAuto('#3BB273', 0, 0, 1); a.scale.setScalar(1.7);
-        var silla = W.cajaRedonda(0.38, 0.45, 0.32, 0.06, '#9B5DE5'); silla.position.set(-0.2, 0.82, -0.12); e.three.add(silla); extras.push(silla);
-        sofi = P.sofi().en(e, 'sofi', -0.15, 0.6, 0, 0); sofi.grupo.scale.setScalar(0.55);
-        var cint = W.cajaRedonda(0.05, 0.36, 0.04, 0.01, '#FFD23F'); cint.position.set(-0.13, 0.95, 0.13); cint.rotation.z = 0.7; e.three.add(cint); extras.push(cint);
+        // Auto sin techo y Sofi con su silla más arriba: antes el techo y la carrocería la tapaban entera
+        a.children[1].visible = a.children[2].visible = false;
+        var silla = W.cajaRedonda(0.38, 0.45, 0.32, 0.06, '#9B5DE5'); silla.position.set(-0.2, 1.07, -0.12); e.three.add(silla); extras.push(silla);
+        sofi = P.sofi().en(e, 'sofi', -0.15, 0.85, 0, 0); sofi.grupo.scale.setScalar(0.55);
+        var cint = W.cajaRedonda(0.05, 0.36, 0.04, 0.01, '#FFD23F'); cint.position.set(-0.13, 1.2, 0.13); cint.rotation.z = 0.7; e.three.add(cint); extras.push(cint);
         fns.push(function (t) { a.position.y = 0.1 + Math.abs(Math.sin(t * 4)) * 0.02; });
       } else {
         mt.grupo.visible = true; mt.hacer('caminar', 2.2).expresion('celebra');

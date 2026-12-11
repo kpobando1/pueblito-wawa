@@ -105,7 +105,16 @@
       if (!avisado && limiteAlcanzado()) { avisado = true; if (alLimite) alLimite(); }
     }, 1000);
   }
-  function limiteAlcanzado() { return E().hoy.segundos >= (E().config.limite || 20) * 60; }
+  function limiteAlcanzado() { return E().hoy.segundos >= ((E().config.limite || 20) + (E().hoy.extraMin || 0)) * 60; }
+  /** El adulto da más tiempo (5, 10 o 15 min) cuando Quindi ya se durmió. */
+  function extender(min) {
+    var h = E().hoy;
+    // el tiempo extra se cuenta desde ahora: nuevo límite = usado + min
+    h.extraMin = h.segundos / 60 + min - (E().config.limite || 20);
+    h.cerrado = false; h.extendido = true;
+    avisado = false;
+    P.guardar();
+  }
 
   function cerrarDia() { E().hoy.cerrado = true; P.guardar(); }
   function estaCerrado() { return !!E().hoy.cerrado; }
@@ -139,6 +148,7 @@
     indiceDia: indiceDia,
     iniciarReloj: iniciarReloj,
     limiteAlcanzado: limiteAlcanzado,
+    extender: extender,
     cerrarDia: cerrarDia,
     estaCerrado: estaCerrado,
     reabrirHoy: reabrirHoy,

@@ -12,6 +12,9 @@
 (function () {
   'use strict';
   var T = THREE;
+  // Colores vivos: los colores "#RRGGBB" se tratan como sRGB y se convierten
+  // a lineal (antes se codificaban dos veces y todo se veía pálido, lavado).
+  if (T.ColorManagement) T.ColorManagement.legacyMode = false;
   var M = PW.M3 = {};
   var renderer, camara, controles, reloj = new T.Clock();
   var esc = null;                 // escena actual (descriptor)
@@ -50,7 +53,7 @@
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.outputEncoding = T.sRGBEncoding;
     renderer.toneMapping = T.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMappingExposure = 1.0;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = T.PCFSoftShadowMap;
     contenedor.appendChild(renderer.domElement);
@@ -92,7 +95,8 @@
   /* ---------------- Bucle principal ---------------- */
   function bucle() {
     requestAnimationFrame(bucle);
-    var dt = Math.min(0.05, reloj.getDelta()), t = reloj.elapsedTime;
+    // Hasta 0,1 s por cuadro: en equipos lentos las animaciones no se alargan tanto
+    var dt = Math.min(0.1, reloj.getDelta()), t = reloj.elapsedTime;
     // Animaciones (tweens)
     for (var i = animaciones.length - 1; i >= 0; i--) {
       var a = animaciones[i];
@@ -199,20 +203,27 @@
     aplicarLimites(nueva.vista);
     controles.update();
     await fundido(0, 0.5);
-    await M.irCamara(v.pos, v.obj, o.vuelo || 1.6);
+    await volarCamara(v.pos, v.obj, o.vuelo || 1.6);
     return nueva;
   };
 
   function aplicarLimites(v) {
-    var d = vistaAjustada(v).pos.distanceTo(vistaAjustada(v).obj);
-    controles.minDistance = v.min || d * 0.45;
-    controles.maxDistance = v.max || d * 1.6;
+    var va = vistaAjustada(v), d = va.pos.distanceTo(va.obj);
+    var f = d / Math.max(0.01, new T.Vector3().fromArray(v.pos).distanceTo(new T.Vector3().fromArray(v.obj)));
+    controles.minDistance = v.min ? v.min * f : d * 0.45;
+    controles.maxDistance = Math.max(v.max ? v.max * f : d * 1.6, d * 1.05);
+    // Giro limitado (opcional): v.giro = radianes a cada lado de la vista; v.polar = [mín, máx]
+    var az = Math.atan2(va.pos.x - va.obj.x, va.pos.z - va.obj.z);
+    controles.minAzimuthAngle = v.giro != null ? az - v.giro : -Infinity;
+    controles.maxAzimuthAngle = v.giro != null ? az + v.giro : Infinity;
+    controles.minPolarAngle = v.polar ? v.polar[0] : 0.25;
+    controles.maxPolarAngle = v.polar ? v.polar[1] : Math.PI / 2 - 0.08;  // nunca bajo el suelo
   }
 
   /** Ajusta la distancia de la vista según la forma de la pantalla (celular vertical). */
   function vistaAjustada(v) {
     var pos = new T.Vector3().fromArray(v.pos), obj = new T.Vector3().fromArray(v.obj);
-    var asp = window.innerWidth / window.innerHeight, f = asp < 1.35 ? Math.pow(1.35 / asp, 0.85) : 1;
+    var asp = window.innerWidth / window.innerHeight, f = v.fijo ? 1 : asp < 1.35 ? Math.pow(1.35 / asp, 0.85) : 1;
     pos.sub(obj).multiplyScalar(f).add(obj);
     return { pos: pos, obj: obj };
   }
@@ -224,8 +235,15 @@
   var animCam = null;
   M.cancelarCamara = function () { if (animCam) { animCam.cancelada = true; animCam = null; } camAuto = false; controles.enabled = true; };
 
-  /** Lleva la cámara suavemente a una posición mirando a un punto. */
+  /** Lleva la cámara suavemente a una posición mirando a un punto.
+      Suelta el límite de giro de la vista (enfoques, vuelos): sin esto, al terminar
+      el vuelo la cámara orbital daría un salto. volverVista lo vuelve a poner. */
   M.irCamara = function (pos, obj, dur) {
+    controles.minAzimuthAngle = -Infinity; controles.maxAzimuthAngle = Infinity;
+    controles.minPolarAngle = 0.25; controles.maxPolarAngle = Math.PI / 2 - 0.08;
+    return volarCamara(pos, obj, dur);
+  };
+  function volarCamara(pos, obj, dur) {
     M.cancelarCamara();
     var p0 = camara.position.clone(), o0 = controles.target.clone();
     var p1 = pos.clone(), o1 = obj.clone();
@@ -242,14 +260,15 @@
     }, 'suave').then(function () {
       if (animCam === ctl) { animCam = null; camAuto = false; }
     });
-  };
+  }
 
   /** Vuelve a la vista general de la escena. */
   M.volverVista = function (dur) {
     if (!esc) return Promise.resolve();
+    aplicarLimites(esc.vistaActual || esc.vista);   // el enfoque de quien habla los suelta un rato
     var v = vistaAjustada(esc.vistaActual || esc.vista);
     if (camara.position.distanceTo(v.pos) < 0.05 && controles.target.distanceTo(v.obj) < 0.05) return Promise.resolve();
-    return M.irCamara(v.pos, v.obj, dur || 1.1);
+    return volarCamara(v.pos, v.obj, dur || 1.1);
   };
   /** Cambia la vista general de la escena (por ejemplo, en cada paso). */
   M.fijarVista = function (vista, dur) {
@@ -289,7 +308,7 @@
       // Comentario corto durante el juego: acercamiento suave para no perder la escena
       if (opc && opc.suave) { pos = v.pos.clone().lerp(pos, 0.35); obj = v.obj.clone().lerp(obj, 0.45); }
       // Nunca mover la cámara mientras el niño arrastra algo
-      if (gesto && gesto.arrastre) return;
+      if ((gesto && gesto.arrastre) || (opc && opc.quieta)) return;
       M.irCamara(pos, obj, 0.9);
     } else {
       if (actor.hablando) actor.hablando(false);
