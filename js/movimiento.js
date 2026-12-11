@@ -115,9 +115,15 @@
           var s = i ? 1 : -1;
           g.rotation.z = vuela ? s * (0.15 + Math.sin(t * 4.2 * v) * 0.75) : ac === 'celebrar' ? s * (0.6 + Math.sin(t * 9) * 0.3) : s * 0.15;
         });
-        if (vuela) objAlto = (ac === 'volar' ? 0.25 : 0.65) + Math.sin(t * 4.2 * v) * 0.08;
-        a.cuerpo.rotation.x = vuela ? 0.18 : 0;
-        if (ac === 'vuelta') a.grupo.rotation.y += dt * 1.6; else a.grupo.rotation.y += (0 - a.grupo.rotation.y) * Math.min(1, dt * 3);
+        // Vuela bajito: antes subía hasta quedar pegado a la barra de arriba (y tapado por los botones)
+        if (vuela) objAlto = (ac === 'volar' ? 0.12 : 0.3) + Math.sin(t * 4.2 * v) * 0.06;
+        a.cuerpo.rotation.x = vuela ? 0.06 : 0;   // casi sin inclinarse: se le ve la cara, no la espalda
+        if (ac === 'vuelta') a.grupo.rotation.y += dt * 2.4;   // la vuelta es rápida: de espaldas solo un instante
+        else {
+          // vuelve a mirar de frente por el camino más corto (antes "desenrollaba" las vueltas y quedaba de espaldas)
+          var ry = a.grupo.rotation.y % (Math.PI * 2); if (ry > Math.PI) ry -= Math.PI * 2; if (ry < -Math.PI) ry += Math.PI * 2;
+          a.grupo.rotation.y = ry + (0 - ry) * Math.min(1, dt * 4);
+        }
       } else if (tipo === 'tortuga') {
         if (ac === 'caminar') {
           var w = t * 5 * v;
@@ -149,7 +155,7 @@
     if (tipo === 'sofi') a = P.sofi();
     else if (tipo === 'mateo') a = P.mateo();
     else if (tipo === 'conejo') { a = moverAnimal(P.conejo(), 'conejo'); esc = 1.9; }
-    else if (tipo === 'condor') { a = moverAnimal(P.visitante(3), 'condor'); esc = 1.5; }
+    else if (tipo === 'condor') { a = moverAnimal(P.visitante(3), 'condor'); esc = 1.25; }   // con las alas abiertas es muy ancho y alto
     else if (tipo === 'tortuga') { a = moverAnimal(P.visitante(5), 'tortuga'); esc = 1.7; }
     else if (tipo === 'rana') { a = moverAnimal(P.visitante(6), 'rana'); esc = 2.1; }
     a.grupo.scale.setScalar(esc);
@@ -210,6 +216,7 @@
   /* ---------------- Ejercicio guiado ---------------- */
   async function ejercicio(clave) {
     var m = EJ[clave], s = PW.sesion(), terminado = false, resolver;
+    ocultarDormir();
     var hecho = new Promise(function (r) { resolver = r; });
     var e = await M.cambiarEscena(function () { return escenario({ banderines: false }); }, { vuelo: PW.reducido ? 0.5 : 1.1 });
     var a = crearActor(m.actor).en(e, 'ejercicio', 0, 0.16, 0.2, 0);
@@ -300,8 +307,12 @@
     });
   }
 
+  /** El botón de "ir a dormir" no se muestra mientras nos movemos: ocupaba el mismo lugar que "listo". */
+  function ocultarDormir() { var b = document.getElementById('btn-descansar'); if (b) b.classList.remove('visible', 'guiado'); }
+
   function baile(segundos, tipo) {
     segundos = segundos || 30;
+    ocultarDormir();
     return new Promise(async function (res) {
       var s = PW.sesion(), terminado = false;
       var e = await M.cambiarEscena(function () {

@@ -40,19 +40,47 @@
    * lista: [{ obj, frase, quien? (actor que lo dice) }]
    */
   A.explicarOpciones = async function (s, lista, pregunta) {
-    M.volverVista(0.8);
+    await M.volverVista(0.8);
+    await s.esperar(350);
     for (var i = 0; i < lista.length; i++) {
       var op = lista[i];
       if (!s.vivo) return;
+      // 1) Se enciende la opción (y una flecha la señala), suena la campanita…
       M.resaltar(op.obj, true);
+      var flecha = A.flecha(op.obj);
       PW.audio.tocar('campanita');
-      M.chispas(op.obj, 8);
+      M.chispas(op.obj, 10);
+      // 2) …una pausa para que el niño la mire, y recién se nombra
+      await s.esperar(550);
       if (op.frase) await s.voz(op.frase, op.quien ? { quien: op.quien.clave, ancla: op.quien.ancla() } : {});
       else await s.esperar(900);
+      // 3) Sigue encendida un momento y luego otra pausa antes de la siguiente
+      await s.esperar(600);
+      flecha.quitar();
       M.resaltar(op.obj, false);
-      await s.esperar(150);
+      await s.esperar(500);
     }
     if (pregunta) await s.voz(pregunta, { instruccion: true });
+  };
+
+  /** Flecha HTML que rebota encima de un objeto 3D (señala la opción que se está nombrando). */
+  A.flecha = function (obj) {
+    var el = document.createElement('div'); el.className = 'flecha-opcion'; el.setAttribute('aria-hidden', 'true');
+    el.innerHTML = '<svg viewBox="0 0 48 56"><path d="M14 4 H34 V26 H44 L24 52 L4 26 H14 Z" fill="#FFD23F" stroke="#3D2C4E" stroke-width="4" stroke-linejoin="round"/></svg>';
+    document.body.appendChild(el);
+    var caja = new T.Box3(), v = new T.Vector3(), vivo = true;
+    (function seguir() {
+      if (!vivo) return;
+      caja.setFromObject(obj);
+      if (!caja.isEmpty()) {
+        v.set((caja.min.x + caja.max.x) / 2, caja.max.y, (caja.min.z + caja.max.z) / 2);
+        var p = M.aPantalla(v);
+        el.style.left = p.x + 'px'; el.style.top = Math.max(70, p.y) + 'px';
+      }
+      requestAnimationFrame(seguir);
+    })();
+    requestAnimationFrame(function () { el.classList.add('visible'); });
+    return { quitar: function () { vivo = false; el.classList.remove('visible'); setTimeout(function () { el.remove(); }, 300); } };
   };
 
   /**

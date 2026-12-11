@@ -310,6 +310,20 @@
     capa.classList.add('visible');
     (async function () {
       await PW.voz.hablar(['Ya usamos mucho la pantalla hoy.', '¿Quieres salir a jugar?'], { instruccion: true, interrumpir: true });
+      // Cada botón se ilumina (el otro se apaga), una pausa, y recién se dice cuál es
+      var ops = [{ el: $('#otra-jugar'), frase: ['¡Afuera!', 'A jugar afuera.'] }];
+      if (varias) ops.push({ el: $('#otra-mas'), frase: ['¡Adentro!', 'Otro juego aquí.'] });
+      for (var i = 0; i < ops.length; i++) {
+        if (M.modo !== 'pregunta') return;
+        await PW.esperar(450);
+        ops.forEach(function (o, k) { o.el.classList.toggle('nombrando', k === i); o.el.classList.toggle('atenuado', k !== i); });
+        PW.audio.tocar('campanita');
+        await PW.esperar(500);
+        if (M.modo !== 'pregunta') return;
+        await PW.voz.hablar(ops[i].frase);
+        await PW.esperar(600);
+      }
+      ops.forEach(function (o) { o.el.classList.remove('nombrando', 'atenuado'); });
       if (M.modo !== 'pregunta') return;
       PW.ui.guiar($('#otra-jugar'), true);
     })();
@@ -446,12 +460,14 @@
   }
 
   /* ---------------- Ritual de cierre ---------------- */
-  async function iniciarCierre() {
+  async function iniciarCierre(porBoton) {
     if (M.modo === 'cierre' || M.modo === 'noche') return;
     M.modo = 'cierre'; M.cierrePendiente = false;
     desactivarBotones();
     $('#btn-descansar').classList.remove('visible', 'guiado');
-    await PW.voz.hablar(['¡Qué buen día!', '¡Bailemos juntos!'], { interrumpir: true });
+    // Si el niño tocó el botón de dormir, primero se le avisa qué va a pasar
+    if (porBoton === true) await PW.voz.hablar(['Aplastaste el botón para ir a dormir.', 'El juego se pausará hasta mañana.'], { interrumpir: true, instruccion: true });
+    await PW.voz.hablar(['¡Qué buen día!', '¡Bailemos juntos!'], { interrumpir: !porBoton });
     finInicio();
     await PW.movimiento.baile();
     await irAlInicio();
@@ -552,7 +568,7 @@
       PW.progreso.guardar(); PW.audio.actualizarVolumen(); pintarSonido();
     });
     $('#btn-descansar').innerHTML = PW.icono('cuerpo') + '<span>' + PW.icono('luna') + '</span>';
-    PW.ui.boton($('#btn-descansar'), function () { if (M.modo === 'pueblo') iniciarCierre(); });
+    PW.ui.boton($('#btn-descansar'), function () { if (M.modo === 'pueblo') iniciarCierre(true); });
     $('#cartel-noche .luna-ic').innerHTML = PW.icono('luna');
     PW.limite.iniciar(extenderTiempo);
   }

@@ -27,20 +27,24 @@
     <!-- Botones HTML grandes que se ponen sobre el 3D -->
     <div id="capa-ui"></div>
 
-    <!-- Barra superior: Casa · Oreja · Sonido -->
+    <!-- Barra superior: Casa · (huellitas) · Oreja + Sonido. La oreja va a la derecha, más chica:
+         en el centro tapaba a los personajes (por ejemplo, al cóndor de la pausa activa). -->
     <header id="barra">
       <button class="btn-3d btn-barra" id="btn-casa" aria-label="Volver al inicio"></button>
       <div class="barra-centro">
-        <button class="btn-3d btn-barra" id="btn-oreja" aria-label="Repetir instrucción"></button>
         <div id="huellitas" aria-hidden="true"></div>
       </div>
-      <button class="btn-3d btn-barra" id="btn-sonido" aria-label="Sonido"></button>
+      <div class="barra-der">
+        <button class="btn-3d btn-barra btn-barra-chico" id="btn-oreja" aria-label="Repetir instrucción"></button>
+        <button class="btn-3d btn-barra" id="btn-sonido" aria-label="Sonido"></button>
+      </div>
     </header>
 
     <button class="btn-3d btn-descansar" id="btn-descansar" aria-label="Bailar y descansar"></button>
     <div id="cartel-noche" aria-label="Volvemos mañana"><span class="luna-ic"></span><span class="noche-nombre"></span></div>
-    <!-- Candado discreto (de noche): mantener 15 s para que el adulto dé más tiempo -->
-    <button id="candado" aria-label="Para el adulto: mantener presionado 15 segundos"></button>
+    <!-- Candado discreto (de noche): mantener 3 s (con su globo de texto) para que el adulto dé más tiempo -->
+    <button id="candado" aria-label="Para el adulto: mantener presionado 3 segundos"></button>
+    <div id="candado-globo" aria-hidden="true">Mantén presionado 3 segundos si quieres aumentar el tiempo de juego</div>
     <div id="panel-limite"></div>
 
     <div id="capa-modal"></div>

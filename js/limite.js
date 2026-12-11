@@ -1,7 +1,8 @@
 /* =========================================================
    limite.js — CUANDO QUINDI SE DUERME (límite de tiempo)
    - De noche aparece un botoncito discreto con un candado.
-   - Mantenerlo presionado 15 s (un anillo se va llenando)
+   - Un globo de texto explica: "Mantén presionado 3 segundos…".
+   - Mantenerlo presionado 3 s (un anillo se va llenando)
      muestra un mensaje para el adulto, con un botón que se
      mantiene presionado 5 s.
    - Luego se elige cuánto tiempo más: 5, 10 o 15 minutos.
@@ -62,13 +63,13 @@
     alElegir = cb;
     var b = $('#candado');
     b.innerHTML = PW.ui.anilloSVG() + CANDADO;
-    // Paso 1: mantener 15 s el candado
-    PW.ui.mantener(b, 15000, mensajeAdulto);
+    // Paso 1: mantener 3 s el candado (su globo explica qué hacer)
+    PW.ui.mantener(b, 3000, mensajeAdulto);
   }
 
   PW.limite = {
     iniciar: iniciar,
-    mostrar: function () { $('#candado').classList.add('visible'); },
-    ocultar: function () { $('#candado').classList.remove('visible'); cerrarPanel(); }
+    mostrar: function () { $('#candado').classList.add('visible'); $('#candado-globo').classList.add('visible'); },
+    ocultar: function () { $('#candado').classList.remove('visible'); $('#candado-globo').classList.remove('visible'); cerrarPanel(); }
   };
 })();

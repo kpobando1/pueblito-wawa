@@ -27,7 +27,9 @@
      pulgares) ni tan cerca que ese objeto tape a los personajes o a las opciones. */
   var VISTA = { pos: [0, 2.7, 6], obj: [0, 0.6, 0.2], min: 4.2, max: 9, giro: 0.55, polar: [0.7, 1.35] };
   var VISTA_SEMAFORO = { pos: [0.5, 2.2, 5.9], obj: [0.55, 1.15, 1.3], min: 3.8, max: 7, giro: 0.5, polar: [0.95, 1.45] };
-  var VISTA_CRUZAR = { pos: [0.6, 3.1, 5.3], obj: [0, 0.5, 0], min: 4.2, max: 8, giro: 0.45, polar: [0.85, 1.3] };
+  // Cruzar: más alejada y mirando más arriba, para que los DOS semáforos entren enteros en la pantalla
+  // (antes la punta del semáforo se cortaba arriba). Casi sin giro ni zoom: la vista siempre centrada.
+  var VISTA_CRUZAR = { pos: [0.2, 3.4, 7.2], obj: [0, 1.1, 0], min: 6.8, max: 8.4, giro: 0.15, polar: [1.15, 1.32] };
   var VISTA_PULGARES = { pos: [0, 3.0, 6.2], obj: [0, 0.7, 0.6], min: 5.5, max: 8.5, giro: 0.4, polar: [1.0, 1.18] };
 
   function crear() {
@@ -103,6 +105,18 @@
 
     /* ---- Paso 2: Ayuda a cruzar (3 cruces) ---- */
     await M.fijarVista(VISTA_CRUZAR);
+    // El semáforo PEATONAL es el protagonista: más grande y con un aro de luz que late con su color
+    e.peaton.scale.setScalar(1.5);
+    var aroMat = new T.MeshBasicMaterial({ color: '#FF3B5C', transparent: true, opacity: 0.9 });
+    var aro = W.malla(new T.TorusGeometry(0.33, 0.045, 10, 36), aroMat, null, [0, 1.6, 0.13], false); aro.userData.sinBrillo = true;
+    e.peaton.add(aro);
+    var tLuz = 0;
+    e.al(function (t, dt) {
+      tLuz += dt;
+      var k = Math.max(0, 1 - tLuz / 1.2);   // al cambiar: el aro crece y brilla, luego late suave
+      aro.scale.setScalar(1 + k * 0.5 + Math.sin(t * (e.peaton.verde ? 7 : 3)) * 0.06);
+      aroMat.opacity = 0.65 + k * 0.35;
+    });
     var mama = P.familiar('mama').en(e, 'mama', -0.25, 0.18, 1.35, Math.PI);
     mt.grupo.rotation.y = Math.PI;
     // Botón 3D "cruzar" con el muñequito verde
@@ -123,8 +137,15 @@
       .then(function () { ag.mirarA(0, 1.35); });
     await s.voz(['Ayúdalos a cruzar.', 'Toca cruzar con el verde.'], { instruccion: true });
     var verde = false, cruzando = false, cruces = 0, lado = 1;
-    function luz(v) { verde = v; e.peaton.poner(v); e.semaforo.encender(v ? 'rojo' : 'verde'); M.guiar(boton, v); }
-    luz(false);
+    function luz(v, sinSonido) {
+      verde = v; e.peaton.poner(v); e.semaforo.encender(v ? 'rojo' : 'verde'); M.guiar(boton, v);
+      aroMat.color.set(v ? '#2FD67A' : '#FF3B5C'); tLuz = 0;
+      if (sinSonido) return;
+      // Sonido distinto para cada color: el niño se da cuenta aunque no esté mirando el semáforo
+      PW.audio.tocar(v ? 'peatonVerde' : 'peatonRojo');
+      M.chispas(e.peaton, v ? 12 : 6, v ? '#2FD67A' : '#FF3B5C');
+    }
+    luz(false, true);
     s.cada(function () { if (!cruzando && cruces < 3) luz(!verde); }, 5000);
     await new Promise(function (res) {
       M.tocable(boton, {
@@ -134,11 +155,11 @@
           if (!verde) {
             PW.audio.tocar('silbato');
             mama.saltar(0.08); mt.saltar(0.08);
-            agenteYa('¡Alto! Espera el verde.', { opcional: true, suave: true });
+            agenteYa('¡Alto! Espera el verde.', { opcional: true, suave: 'quieta' });   // la cámara no se mueve: el semáforo siempre a la vista
             return;
           }
           cruzando = true;
-          agenteYa('¡Ahora sí, crucen!', { opcional: true, suave: true });
+          agenteYa('¡Ahora sí, crucen!', { opcional: true, suave: 'quieta' });
           var zDest = lado > 0 ? -1.3 : 1.35;
           await Promise.all([mama.caminarA(new T.Vector3(-0.25, 0.18, zDest), 2.6), mt.caminarA(new T.Vector3(0.25, 0.18, zDest), 2.6)]);
           mama.grupo.rotation.y = mt.grupo.rotation.y = lado > 0 ? 0 : Math.PI;
@@ -149,7 +170,8 @@
       });
     });
     await PW.voz.esperarSilencio();
-    boton.visible = false; luz(false); M.guiar(boton, false);
+    boton.visible = false; luz(false, true); M.guiar(boton, false);
+    aro.visible = false; e.peaton.scale.setScalar(1);
     ctx.paso(2);
 
     /* ---- Paso 3: ¿Seguro o peligroso? ---- */

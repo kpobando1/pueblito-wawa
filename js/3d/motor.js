@@ -485,7 +485,7 @@
     if (!ud.escBase) ud.escBase = obj.scale.clone();
     if (!ud.mats) ud.mats = materialesDe(obj);
     var e0 = obj.scale.x / ud.escBase.x, e1 = si ? (escala || 1.28) : 1;
-    var g0 = ud.brillo || 0, g1 = si ? 0.55 : 0;
+    var g0 = ud.brillo || 0, g1 = si ? 0.95 : 0;   // brillo bien visible: se nota cuál opción se está nombrando
     ud.brillo = g1;
     return M.animar(0.35, function (k) {
       var e = e0 + (e1 - e0) * k;

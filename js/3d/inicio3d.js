@@ -101,7 +101,7 @@
       vista = { pos: [0, 2.9, 10.6], obj: [0, 2.55, 0], min: 6, max: 14, fijo: true };
       var col = Math.min(1.05, 10.6 * Math.tan(21 * Math.PI / 180) * asp - 0.85);
       lugares = [[-col, 4.75], [col, 4.75], [-col, 2.85], [col, 2.85], [-col, 1.0]];
-      quindiPos = [col, 1.15, 0.6]; escCinta = Math.min(1.5, col * 1.8);
+      quindiPos = [col, 1.15, 0.6]; escCinta = Math.min(1.3, col * 1.6);   // entre fila y fila: la cinta no toca al botón de abajo
     } else {
       vista = { pos: [0, 2.3, 7.6], obj: [0, 1.25, 0], min: 4.5, max: 11 };
       var f = asp < 1.35 ? Math.pow(1.35 / asp, 0.85) : 1, anchoMedio = 7.67 * f * Math.tan(21 * Math.PI / 180) * asp;
@@ -131,7 +131,10 @@
       var b = boton(d), L = lugares[i];
       b.position.set(L[0], L[1] + Math.cos(i * 1.7) * 0.04, 0.3 - Math.abs(L[0]) * 0.12);
       b.lookAt(0, vertical ? 2.9 : 1.6, 8);
-      var c = b.userData.cinta; c.scale.multiplyScalar(escCinta / 1.6); c.position.y = -0.56 - c.scale.y * 0.36;
+      // La cinta va DEBAJO del botón, sin taparlo: el aro mide 0.68 y el botón sube y baja 0.07.
+      // (El recuadro blanco ocupa ~0.71 del alto del sprite: su borde de arriba queda en y - alto·0.355.)
+      var escB = vertical ? 0.82 : 1; b.userData.cuerpo.scale.setScalar(escB);
+      var c = b.userData.cinta; c.scale.multiplyScalar(escCinta / 1.6); c.position.y = -(0.68 * escB + 0.1) - c.scale.y * 0.36;
       // Si la cinta queda bajo el pasto (botón de abajo en vertical), se acerca a la cámara por su misma
       // línea de vista y se achica en proporción: en pantalla se ve igual, pero ya no la corta el suelo.
       b.updateMatrixWorld(true);
@@ -266,7 +269,9 @@
     });
     var q = e.quindi;
     // Duerme donde no tapa botones ni el cartel de la noche
-    if (e.vertical) q.casa.copy(e.quindiCasa); else q.casa.set(2.35, 0.05, 2.6);
+    if (e.vertical) q.casa.copy(e.quindiCasa); else q.casa.set(2.35, 0, 2.6);
+    // El nido baja 0.40 desde el centro de Quindi: lo apoyamos SOBRE el pasto (antes quedaba enterrado)
+    q.casa.y = 0.08 + 0.4 * (e.vertical ? 1.15 : 1.35);
     return W.colorCielo(e, '#141D45', '#3B3F8C', dur).then(function () { q.dormir(true); });
   };
   /** Amanece otra vez (el adulto dio más tiempo): Quindi despierta. */

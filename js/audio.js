@@ -115,6 +115,15 @@
     var t = ahora(), mel = [12, 7, 3, 7, 0];
     mel.forEach(function (s, i) { nota(f(s), t + i * 0.45, 0.9, { vol: 0.07, rel: 0.6 }); });
   };
+  /* Semáforo peatonal: aviso claro al cambiar (como los semáforos sonoros de la ciudad) */
+  S.peatonVerde = function () {   // "¡tin-tin-tin-tin!" alegre y subiendo: ya se puede cruzar
+    var t = ahora();
+    [0, 4, 7, 12, 7, 12].forEach(function (s, i) { nota(f(s + 15), t + i * 0.13, 0.12, { vol: 0.16, tipo: 'triangle', rel: 0.08 }); nota(f(s + 27), t + i * 0.13, 0.08, { vol: 0.05 }); });
+  };
+  S.peatonRojo = function () {    // "dong… dong" grave y lento: alto, esperamos
+    var t = ahora();
+    [0, 0.5].forEach(function (d) { nota(f(-2), t + d, 0.4, { vol: 0.18, tipo: 'triangle', rel: 0.3 }); nota(f(-14), t + d, 0.4, { vol: 0.1, rel: 0.3 }); });
+  };
   S.crash = function () { var t = ahora(); ruido(t, 0.4, { freq: 3000, q: 0.5, vol: 0.09 }); nota(900, t, 0.2, { vol: 0.04, tipo: 'triangle', hasta: 300 }); };
 
   /* -------- Melodías de emociones (Casita) -------- */
@@ -162,7 +171,8 @@
     pueblo: { bpm: 88, vol: 0.42, frases: [P1, P2, P1, P3], quena: 0.06, charango: 'arpegio', bombo: 0.1, bajo: 0.05 },
     actividad: { bpm: 96, vol: 0.3, frases: [M1, M2, M1, P3], marimba: 0.08, bajo: 0.04, shaker: 0.012 },
     activa: { bpm: 134, vol: 0.62, frases: [MEL_A, MEL_A, MEL_B, MEL_B], quena: 0.075, charango: 'rasgueo', bombo: 0.24, bajo: 0.06, shaker: 0.03 },
-    baile: { bpm: 116, vol: 0.62, frases: [MEL_A, MEL_A, MEL_B, MEL_B], quena: 0.075, charango: 'rasgueo', bombo: 0.22, shaker: 0.03 },
+    // Canción del baile final: bien presente (melodía de quena + marimba, bombo, bajo y maraca)
+    baile: { bpm: 120, vol: 0.85, frases: [MEL_A, MEL_A, MEL_B, MEL_B, M1, M2], quena: 0.09, marimba: 0.07, charango: 'rasgueo', bombo: 0.26, bajo: 0.07, shaker: 0.035 },
     fiesta: { bpm: 128, vol: 0.65, frases: [MEL_A, MEL_B, MEL_A, MEL_B], quena: 0.08, charango: 'rasgueo', bombo: 0.24, bajo: 0.06, shaker: 0.03 },
     noche: { bpm: 64, vol: 0.4, frases: [N1, N2], cajita: 0.05 }
   };
@@ -252,11 +262,12 @@
 
   /** Música principal por un tiempo (pausa activa, baile, fiesta). Pausa el fondo. */
   function musica(duracion, tipo) {
+    iniciar();   // si el navegador suspendió el audio, lo despierta (si no, el baile quedaba en silencio)
     if (!listo()) return function () { };
     detenerMusica();
     detenerFondo();
     var m = musicaActual = reproducir(tipo, duracion);
-    if (agachado) volumenBus(m, 0.55);
+    if (agachado) volumenBus(m, 0.8);
     var parar = function () {
       if (musicaActual !== m) return;
       m.parar(); musicaActual = null;
@@ -272,7 +283,7 @@
     agachado = !!si;
     if (!ctx) return;
     volumenBus(fondoActual, si ? 0.3 : 1);
-    volumenBus(musicaActual, si ? 0.55 : 1);
+    volumenBus(musicaActual, si ? 0.8 : 1);   // la canción se oye aunque Quindi hable
   }
 
   /* -------- Rincón de calma: tono suave que sube/baja -------- */

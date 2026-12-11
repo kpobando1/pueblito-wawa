@@ -65,7 +65,7 @@ Estado de cada punto (se marca al terminar y probar):
    y al entrar a cada actividad aparece una cinta arriba (`mostrarTitulo` en main.js).
 8. [~] Botones: Rincón del adulto abre en 1,5 s con anillo que se llena y crece (`PW.ui.mantener`). Casa: también
    termina la fiesta, el baile del cierre y cierra la pregunta "¿salimos a jugar?".
-9. [x] Límite de tiempo: `js/limite.js`. De noche, candado abajo-izq: 15 s → mensaje para el adulto → 5 s → 5/10/15 min
+9. [x] Límite de tiempo: `js/limite.js`. De noche, candado abajo-izq con globo de texto: 3 s → mensaje para el adulto → 5 s → 5/10/15 min
    o "Configuración de padres". `PW.dia.extender(min)` y `main.extenderTiempo` (amanece con `PW.Inicio.despertar`).
 10. [x] Voz sin cambios (`voz.js`, `voces-lista.js`, `audio/voces`). Frases nuevas (con nombre, títulos, "por qué")
     usan la voz del navegador con el personaje correcto.

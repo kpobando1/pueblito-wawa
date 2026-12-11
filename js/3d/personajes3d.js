@@ -484,13 +484,15 @@
     // Copete
     for (var c = 0; c < 3; c++) { var cp = a.esf(verde, [0.035, 0.1, 0.035], [-0.02 + c * 0.03, 0.25, -0.05 - c * 0.04], h); cp.rotation.x = -0.6 - c * 0.2; }
     // Pico largo: superior fijo, inferior se abre al hablar
-    var picoS = a.parte(G.cono(16), '#3D2C4E', [0.032, 0.42, 0.02], [0, -0.04, 0.42], h, { r: 0.3 }); picoS.rotation.x = Math.PI / 2;
-    var inf = new T.Group(); inf.position.set(0, -0.07, 0.2); h.add(inf);
-    var picoI = a.parte(G.cono(16), '#2A1E38', [0.024, 0.36, 0.014], [0, 0, 0.19], inf, { r: 0.3 }); picoI.rotation.x = Math.PI / 2;
+    // Pico largo, recto y GRUESO (un solo pico, no dos rayitas: antes parecían bigotes de gato)
+    var picoS = a.parte(G.cono(16), '#4A3B5C', [0.05, 0.44, 0.045], [0, -0.03, 0.43], h, { r: 0.35 }); picoS.rotation.x = Math.PI / 2;
+    var inf = new T.Group(); inf.position.set(0, -0.055, 0.2); h.add(inf);
+    var picoI = a.parte(G.cono(16), '#3A2D4A', [0.036, 0.38, 0.03], [0, 0, 0.2], inf, { r: 0.35 }); picoI.rotation.x = Math.PI / 2;
     a.picoInf = inf;
     // Alas que aletean rápido (con una copia transparente como "desenfoque")
     a.alas = [-1, 1].map(function (s) {
-      var g = new T.Group(); g.position.set(s * 0.16, 0.08, -0.06); a.cuerpo.add(g);
+      // Las alas salen de la espalda y se van hacia atrás (antes salían paradas a los lados de la cabeza y parecían orejas)
+      var g = new T.Group(); g.position.set(s * 0.15, 0.03, -0.12); g.rotation.y = s * 0.6; a.cuerpo.add(g);
       var ala = a.esf('#A6EFCF', [0.34, 0.05, 0.14], [s * 0.3, 0.05, 0], g, { r: 0.35 });
       ala.rotation.z = s * 0.35;
       var borroso = new T.Mesh(G.esfera(), new T.MeshBasicMaterial({ color: '#D6FFF0', transparent: true, opacity: 0.25, depthWrite: false }));
@@ -562,7 +564,7 @@
         lista.push([(s1.x + s2.x) / 2, (s1.y + s2.y) / 2, 50]);
       });
       if (e.evitar) e.evitar.forEach(function (o) { if (o.visible !== false) { var s = PW.M3.aPantalla(o); lista.push([s.x, s.y, radioPantalla(o)]); } });
-      Array.prototype.forEach.call(document.querySelectorAll('#capa-ui > *, .btn-descansar.visible, #btn-adulto, #barra.visible .btn-barra, #candado.visible, #capa-entrada.visible .evitar-quindi, #capa-modal.visible .tarjeta'), function (el) {
+      Array.prototype.forEach.call(document.querySelectorAll('#capa-ui > *, .btn-descansar.visible, #btn-adulto, #barra.visible .btn-barra, #candado.visible, #candado-globo.visible, #capa-entrada.visible .evitar-quindi, #capa-modal.visible .tarjeta'), function (el) {
         var r = el.getBoundingClientRect(); if (!r.width) return;
         lista.push([r.left + r.width / 2, r.top + r.height / 2, Math.max(r.width, r.height) / 2]);
       });
@@ -587,7 +589,7 @@
       var dorm = a.modo === 'dormir';
       a.alas.forEach(function (g, i) {
         var s = i === 0 ? -1 : 1;
-        g.rotation.z = dorm ? -s * 0.9 : s * (0.25 + Math.sin(t * 48) * 0.85);
+        g.rotation.z = dorm ? -s * 0.9 : s * (0.12 + Math.sin(t * 48) * 0.6);
         g.rotation.x = dorm ? 0.2 : Math.sin(t * 48 + 1) * 0.25;
         g.userData.borroso.rotation.z = dorm ? 0 : -s * Math.sin(t * 48) * 1.4;
         g.userData.borroso.visible = !dorm;
@@ -595,7 +597,7 @@
       // Brillo iridiscente que cambia de color
       gar.color.setHSL(0.48 + Math.sin(t * 0.8) * 0.08, 0.75, 0.55).multiplyScalar(a.brillo);
       // Pico que habla
-      a.picoInf.rotation.x = a.habla ? 0.1 + Math.abs(Math.sin(t * 14)) * 0.32 : 0.02;
+      a.picoInf.rotation.x = a.habla ? 0.04 + Math.abs(Math.sin(t * 14)) * 0.16 : 0;   // abre poquito: se ve como un pico
       a.patas.visible = dorm;
       // Posición según el modo
       var g = a.grupo, c = cam();
